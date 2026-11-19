@@ -11,6 +11,7 @@ defined('ABSPATH') || exit;
  */
 class Main
 {
+    /** Register the plugin subsystems and WordPress hooks. */
     public function __construct()
     {
         // Set the video custom post type.
@@ -28,7 +29,8 @@ class Main
         add_action('widgets_init', [$this, 'registerWidget']);
 
         // Enqueue scripts.
-        add_action('wp_enqueue_scripts', [$this, 'registerFrontendStyles']);
+        add_action('init', [$this, 'registerFrontendStyles']);
+        add_action('enqueue_block_assets', [$this, 'enqueueEditorPlayer']);
         add_action('admin_enqueue_scripts', [$this, 'adminEnqueueScripts']);
 
         // Register the Custom RRZE Category, if it is not set by another plugin
@@ -54,13 +56,32 @@ class Main
             [],
             plugin()->getVersion()
         );
+        $assetFile = plugin()->getPath('build/front.asset.php');
+        if (!is_readable($assetFile)) {
+            return;
+        }
+        $asset = require $assetFile;
         wp_register_script(
             'rrze-video-front-js',
             plugins_url('build/front.js', plugin()->getBasename()),
-            ['jquery-core'],
-            plugin()->getVersion(),
+            $asset['dependencies'],
+            $asset['version'],
             true
         );
+        wp_set_script_translations('rrze-video-front-js', 'rrze-video', plugin()->getPath('languages'));
+    }
+
+    /**
+     * Load the shared runtime in Gutenberg's document, including its content iframe.
+     *
+     * @return void
+     */
+    public function enqueueEditorPlayer(): void
+    {
+        if (is_admin()) {
+            wp_enqueue_style('rrze-video-plyr');
+            wp_enqueue_script('rrze-video-front-js');
+        }
     }
 
     public function adminEnqueueScripts()

@@ -6,32 +6,17 @@ import {
   Notice,
   __experimentalConfirmDialog as ConfirmDialog,
 } from "@wordpress/components";
-import { useState, useEffect } from "@wordpress/element";
+import { useState } from "@wordpress/element";
 import { trash, justifyRight, justifyCenter } from "@wordpress/icons";
-import { BlockAttributes } from "@wordpress/blocks";
+import { type ChapterMarker, newChapterId } from "../Utils/chapters";
 import {
   formatSecondsToTimeString,
   parseTimeString,
 } from "../Utils/timeProcessing";
 
-// For generation of unique ID's
-// @ts-ignore
-import { v4 as uuidv4 } from "uuid";
-const generateUniqueId = () => uuidv4();
-
-/////////////////////////////////////////////
-// Types and Interfaces
-
-export interface ChapterMarker {
-  id: string;
-  startTime: number;
-  endTime: number;
-  text: string;
-}
-
 interface ChapterMarkerCreatorProps {
-  attributes: BlockAttributes;
-  setAttributes: (attributes: Partial<BlockAttributes>) => void;
+  markers: ChapterMarker[];
+  setMarkers: (markers: ChapterMarker[]) => void;
   times: {
     playerCurrentTime: number;
     playerClipStart: number;
@@ -41,30 +26,18 @@ interface ChapterMarkerCreatorProps {
   onClose: () => void;
 }
 
+/**
+ * Edit source-time chapter cues. The parent saves a change only after an explicit action.
+ *
+ * @param props Current chapter list, playback position and block update callbacks.
+ * @returns The chapter editing dialog.
+ */
 const ChapterMarkerCreator = ({
-  attributes,
-  setAttributes,
+  markers,
+  setMarkers,
   times,
   onClose,
 }: ChapterMarkerCreatorProps) => {
-
-  /////////////////////////////////////////////
-  // States
-
-  // Initialize markers state from attributes.chapterMarkers
-  const [markers, setMarkers] = useState<ChapterMarker[]>(() => {
-    const storedMarkers = attributes.chapterMarkers
-      ? JSON.parse(attributes.chapterMarkers as string)
-      : [];
-    return storedMarkers.map((marker: ChapterMarker) => {
-      if (!marker.id) {
-        return { ...marker, id: generateUniqueId() };
-      } else {
-        return marker;
-      }
-    });
-  });
-
   const [newMarkerLabel, setNewMarkerLabel] = useState<string>("");
   const [newMarkerStartTime, setNewMarkerStartTime] = useState<number>(
     Math.round(times.playerCurrentTime)
@@ -94,16 +67,9 @@ const ChapterMarkerCreator = ({
   const [editingEndTimeInput, setEditingEndTimeInput] = useState<string>("");
 
   /////////////////////////////////////////////
-  // Effects
-
-  useEffect(() => {
-    setAttributes({ chapterMarkers: JSON.stringify(markers) });
-  }, [markers]);
-
-  /////////////////////////////////////////////
   // Functions
 
-  // Function to find overlapping markers
+  /** Function to find overlapping markers. */
   const findOverlappingMarkers = (
     startTime: number,
     endTime: number,
@@ -117,62 +83,36 @@ const ChapterMarkerCreator = ({
     });
   };
 
-  // Function to adjust existing markers based on overlaps
+  /** Function to adjust existing markers based on overlaps. */
   const adjustMarkers = (newMarker: ChapterMarker) => {
-    let adjustedMarkers: ChapterMarker[] = [];
+    const adjustedMarkers: ChapterMarker[] = [];
 
     markers.forEach((marker) => {
-      // No overlap
-      if (
-        marker.endTime <= newMarker.startTime ||
-        marker.startTime >= newMarker.endTime
-      ) {
+      if (marker.id === newMarker.id) {
+        return;
+      }
+      if (marker.endTime <= newMarker.startTime || marker.startTime >= newMarker.endTime) {
         adjustedMarkers.push(marker);
-      } else {
-        // Handle overlaps
-        if (
-          marker.startTime < newMarker.startTime &&
-          marker.endTime > newMarker.startTime &&
-          marker.endTime <= newMarker.endTime
-        ) {
-          // Adjust existing marker to end at newMarker.startTime
-          adjustedMarkers.push({
-            ...marker,
-            endTime: newMarker.startTime,
-          });
-        } else if (
-          marker.startTime >= newMarker.startTime &&
-          marker.startTime < newMarker.endTime &&
-          marker.endTime > newMarker.endTime
-        ) {
-          // Adjust existing marker to start at newMarker.endTime
-          adjustedMarkers.push({
-            ...marker,
-            startTime: newMarker.endTime,
-          });
-        } else if (
-          marker.startTime < newMarker.startTime &&
-          marker.endTime > newMarker.endTime
-        ) {
-          // Split existing marker into two
-          adjustedMarkers.push({
-            ...marker,
-            endTime: newMarker.startTime,
-          });
-          adjustedMarkers.push({
-            ...marker,
-            startTime: newMarker.endTime,
-            id: generateUniqueId(),
-          });
-        }
-        // Fully overlapped markers are not added
+        return;
+      }
+
+      // Preserve both surviving ends when the new chapter splits an older cue.
+      if (marker.startTime < newMarker.startTime) {
+        adjustedMarkers.push({ ...marker, endTime: newMarker.startTime });
+      }
+      if (marker.endTime > newMarker.endTime) {
+        adjustedMarkers.push({
+          ...marker,
+          startTime: newMarker.endTime,
+          id: marker.startTime < newMarker.startTime ? newChapterId() : marker.id,
+        });
       }
     });
 
     return adjustedMarkers;
   };
 
-  // Function to handle adding a new marker
+  /** Function to handle adding a new marker. */
   const handleAddMarker = () => {
     // Validate start and end times
     if (newMarkerEndTime <= newMarkerStartTime) {
@@ -189,7 +129,7 @@ const ChapterMarkerCreator = ({
     );
 
     const newMarker: ChapterMarker = {
-      id: generateUniqueId(),
+      id: newChapterId(),
       startTime: newMarkerStartTime,
       endTime: newMarkerEndTime,
       text: newMarkerLabel,
@@ -205,9 +145,9 @@ const ChapterMarkerCreator = ({
     }
   };
 
-  // Function to add marker after confirmation
+  /** Function to add marker after confirmation. */
   const addMarker = (newMarker: ChapterMarker) => {
-    let adjustedMarkers = adjustMarkers(newMarker);
+    const adjustedMarkers = adjustMarkers(newMarker);
 
     // Add new marker
     adjustedMarkers.push(newMarker);
@@ -217,27 +157,28 @@ const ChapterMarkerCreator = ({
 
     setMarkers(adjustedMarkers);
     setNewMarkerLabel("");
-    setNewMarkerStartTime(Math.round(times.playerCurrentTime));
-    setNewMarkerEndTime(Math.round(times.playerCurrentTime) + 10);
-    setNewMarkerStartTimeInput(newMarkerStartTime.toString());
-    setNewMarkerEndTimeInput(newMarkerEndTime.toString());
+    const start = Math.round(times.playerCurrentTime);
+    setNewMarkerStartTime(start);
+    setNewMarkerEndTime(start + 10);
+    setNewMarkerStartTimeInput(formatSecondsToTimeString(start));
+    setNewMarkerEndTimeInput(formatSecondsToTimeString(start + 10));
     setErrorMessage("");
   };
 
-  // Function to start editing a marker
+  /** Function to start editing a marker. */
   const startEditingMarker = (marker: ChapterMarker) => {
     setEditingMarker({ ...marker }); // Create a copy to edit
     setEditingStartTimeInput(marker.startTime.toString());
     setEditingEndTimeInput(marker.endTime.toString());
   };
 
-  // Function to cancel editing
+  /** Function to cancel editing. */
   const cancelEditing = () => {
     setEditingMarker(null);
     setErrorMessage("");
   };
 
-  // Function to save edited marker
+  /** Function to save edited marker. */
   const saveEditedMarker = () => {
     if (editingMarker) {
       // Validate start and end times
@@ -267,9 +208,9 @@ const ChapterMarkerCreator = ({
     }
   };
 
-  // Function to update marker after confirmation
+  /** Function to update marker after confirmation. */
   const proceedToUpdateMarker = (updatedMarker: ChapterMarker) => {
-    let adjustedMarkers = adjustMarkers(updatedMarker);
+    const adjustedMarkers = adjustMarkers(updatedMarker);
 
     // Add updated marker
     adjustedMarkers.push(updatedMarker);
@@ -281,19 +222,19 @@ const ChapterMarkerCreator = ({
     setErrorMessage("");
   };
 
-  // Function to remove a marker
+  /** Function to remove a marker. */
   const removeMarker = (id: string) => {
     const newMarkers = markers.filter((marker) => marker.id !== id);
     setMarkers(newMarkers);
   };
 
-  // Function to delete marker at current position
+  /** Function to delete marker at current position. */
   const deleteMarkerAtPosition = () => {
     const position = times.playerCurrentTime;
 
     // Find markers at the current position
     const overlappingMarkers = markers.filter(
-      (marker) => marker.startTime <= position && marker.endTime >= position
+      (marker) => marker.startTime <= position && marker.endTime > position
     );
 
     if (overlappingMarkers.length === 0) {
@@ -322,7 +263,7 @@ const ChapterMarkerCreator = ({
   /////////////////////////////////////////////
   // Event Handlers
 
-  // ConfirmDialog handlers
+  /** Apply the pending chapter change after the user confirms an overlap. */
   const handleConfirm = () => {
     if (pendingNewMarker) {
       if (markers.find((marker) => marker.id === pendingNewMarker.id)) {
@@ -338,6 +279,7 @@ const ChapterMarkerCreator = ({
     setShowOverlapConfirm(false);
   };
 
+  /** Discard the pending overlap change and leave the current chapters intact. */
   const handleCancel = () => {
     setPendingNewMarker(null);
     setShowOverlapConfirm(false);

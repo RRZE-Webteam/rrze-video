@@ -1,71 +1,39 @@
-////////////////////////////////////////
-// Imports for necessary WordPress libraries
-import {__} from "@wordpress/i18n";
-import {
-  ToolbarGroup,
-  ToolbarItem,
-  ToolbarButton,
-  __experimentalConfirmDialog as ConfirmDialog,
-} from "@wordpress/components";
-import {trash, plus, reset, pencil} from "@wordpress/icons";
-import {useBlockProps, BlockControls} from "@wordpress/block-editor";
+import { __ } from "@wordpress/i18n";
+import { ToolbarGroup, ToolbarItem, ToolbarButton, Spinner, __experimentalConfirmDialog as ConfirmDialog } from "@wordpress/components";
+import { trash, plus, reset, pencil } from "@wordpress/icons";
+import { useBlockProps, BlockControls } from "@wordpress/block-editor";
 import ServerSideRender from "@wordpress/server-side-render";
-import {
-  useState,
-  useEffect,
-  useRef,
-  useMemo,
-  useCallback,
-} from "@wordpress/element";
-
-////////////////////////////////////////
-// Imports for custom components
-import {type ChapterMarker} from "./CustomComponents/ChapterMarkerCreator";
+import { useState, useEffect, useMemo } from "@wordpress/element";
 import ChapterMarkerCreator from "./CustomComponents/ChapterMarkerCreator";
-import {RRZEVidstackPlayer} from "./CustomComponents/Vidstack";
-import {HeadingSelector} from "./CustomComponents/HeadingSelector";
-// @ts-ignore
+import PlayerPreview from "./CustomComponents/PlayerPreview";
+import { HeadingSelector } from "./CustomComponents/HeadingSelector";
 import CustomInspectorControls from "./InspectorControlAreaComponents/CustomInspectorControls";
-// @ts-ignore
 import CustomPlaceholder from "./CustomComponents/CustomPlaceholder";
-
-// Imports for Utils
-import {
-  isTextInString,
-  whichProviderIsUsed,
-  isFauVideoUrl,
-  isYouTubeUrl,
-} from "./Utils/utils";
-import {Video, ApiResponse, OEmbedData} from "./Utils/types";
-import {sendUrlToApi} from "./Utils/apiService";
-
-// Import the Editor Styles for the block editor
+import { isTextInString, isFauVideoUrl, isYouTubeUrl } from "./Utils/utils";
+import { readChapters, type ChapterMarker } from "./Utils/chapters";
+import { sendUrlToApi } from "./Utils/apiService";
+import type { ApiResponse } from "./Utils/types";
+import type { PlayerConfig, PlayerTime } from "../player/types";
 import "./editor.scss";
-import "./player.scss";
 
-////////////////////////////////////////
-
-////////////////////////////////////////
-// Types and Interfaces
 interface BlockAttributes {
-  id: string | number;
+  id: string;
   url: string;
   rand: string;
   aspectratio: string;
-  secureclipid: string;
-  show?: string;
+  secureclipid?: number;
+  show: string;
   titletag: string;
-  poster?: string;
-  textAlign?: string;
-  loop?: boolean;
-  start?: number;
-  clipstart?: number;
-  clipend?: number;
-  provider?: string;
-  orientation?: string;
-  mediaurl: string;
-  chapterMarkers?: string;
-  viewType: "video" | "audio";
+  poster: string;
+  textAlign: string;
+  loop: boolean;
+  start: number;
+  clipstart: number;
+  clipend: number;
+  provider: string;
+  orientation: string;
+  chapterMarkers: string;
+  viewType: "audio" | "video";
 }
 
 interface EditProps {
@@ -73,253 +41,106 @@ interface EditProps {
   setAttributes: (attributes: Partial<BlockAttributes>) => void;
 }
 
-interface DynamicHeadingProps {
-  tag: string;
-  title: string;
-}
+const initialTime: PlayerTime = { currentTime: 0, duration: 0, clipStart: 0, clipEnd: 0 };
 
-const DynamicHeading: React.FC<DynamicHeadingProps> = ({tag, title}) => {
-  const Tag = tag as keyof JSX.IntrinsicElements;
-  return <Tag>{title}</Tag>;
-};
-
-////////////////////////////////////////
-// Main Edit Component
-export default function Edit(props: EditProps): JSX.Element {
+/**
+ * Edit a dynamic video block while keeping service responses out of the saved content.
+ *
+ * @param props Stored block attributes and Gutenberg's update callback.
+ * @returns Source controls, the preview and chapter editing tools.
+ */
+export default function Edit({ attributes, setAttributes }: EditProps) {
   const blockProps = useBlockProps();
-  // Destructure the attributes and setAttributes from the props
-  const {attributes, setAttributes} = props;
-  const {id, url, rand, aspectratio, secureclipid, mediaurl} = attributes;
-
-  // Generate a unique ID for the video container
-  const uniqueId = Math.random().toString(36).substring(2, 15);
-
-  // Create a reference to the container div
-  const containerRef = useRef<HTMLDivElement | null>(null);
-
-  ////////////////////////////////////////
-  // State variables
-  const [inputURL, setInputURL] = useState<string>(attributes.url);
-  const [title, setTitle] = useState<string>("");
-  const [author, setAuthor] = useState<string>("");
-
-  const [responseMessage, setResponseMessage] = useState("");
-  const [oEmbedData, setOEmbedData] = useState(null);
-
-  const [description, setDescription] = useState<string>("");
-
-  // Player state
-  const [playerCurrentTime, setPlayerCurrentTime] = useState<number>(0);
-  const [playerClipStart, setPlayerClipStart] = useState<number>(0);
-  const [playerClipEnd, setPlayerClipEnd] = useState<number>(0);
-  const [playerDuration, setPlayerDuration] = useState<number>(0);
-
-  const [providerURL, setProviderURL] = useState<string>("");
-  const [providerAudioURL, setProviderAudioURL] = useState<string>("");
-  const [providerName, setProviderName] = useState<string>("");
-
-  // Popup and Confirmation state
-  const [isChapterMarkerModalOpen, setIsChapterMarkerModalOpen] =
-    useState(false);
+  const { id, url, rand, secureclipid } = attributes;
+  const needsPreview = !secureclipid && (url ? isFauVideoUrl(url) : Boolean(id || rand));
+  const [result, setResult] = useState<ApiResponse | null>(null);
+  const [time, setTime] = useState<PlayerTime>(initialTime);
+  const [error, setError] = useState("");
   const [isOpen, setIsOpen] = useState(false);
-  const [confirmVal, setConfirmVal] = useState("");
-
-  // Define markers at the top level of the component
-  const markers: ChapterMarker[] = useMemo(() => {
-    return attributes.chapterMarkers
-      ? JSON.parse(attributes.chapterMarkers as string)
-      : [];
-  }, [attributes.chapterMarkers]);
-
-  ////////////////////////////////////////
-  // Event Handlers
-
-  // Handle the confirmation dialog
-  const handleConfirm = () => {
-    setConfirmVal("Confirmed");
-    setIsOpen(false);
-    resetUrl();
-  };
-
-  const handleCancel = () => {
-    setConfirmVal("Cancelled");
-    setIsOpen(false);
-  };
-
-  const handleDeleteCurrentMarker = () => {
-    const newMarkers = markers.filter(
-      (marker: ChapterMarker) =>
-        playerCurrentTime < marker.startTime ||
-        playerCurrentTime > marker.endTime
-    );
-
-    setAttributes({chapterMarkers: JSON.stringify(newMarkers)});
-  };
-
-  const resetUrl = () => {
-    setAttributes({
-      id: "",
-      url: "",
-      titletag: "h2",
-      poster: "",
-      rand: "",
-      show: "",
-      provider: "fauvideo",
-      textAlign: "",
-      secureclipid: undefined,
-      loop: false,
-      start: 0,
-      clipstart: 0,
-      clipend: 0,
-      mediaurl: "",
-      chapterMarkers: "",
-    });
-
-    // Reset internal state variables
-    setInputURL("");
-    setTitle("");
-    setDescription("");
-    setProviderURL("");
-    setProviderAudioURL("");
-    setOEmbedData(null);
-    setAuthor("");
-  };
-
-  // Send the URL to the API
-  const handleSendUrlToApi = async (
-    url?: string,
-    id?: number,
-    rand?: string
-  ) => {
-    try {
-      const response = await sendUrlToApi(url, id, rand);
-      setResponseMessage(response.message || "Erfolgreich verarbeitet!");
-      setOEmbedData(response);
-
-      updateAttributesFromOEmbedData({
-        oembed_api_error: response.oembed_api_error || "",
-        oembed_api_url: response.oembed_api_url || "",
-        video: response.video!,
-      });
-    } catch (error) {
-      console.error("Fehler bei der API-Anfrage:", error);
-      setResponseMessage(
-        "Fehler: Sie müssen angemeldet sein, um diese Funktion zu nutzen."
-      );
-    }
-  };
-
-  ////////////////////////////////////////
-  // Use Effects
+  const [isChapterMarkerModalOpen, setIsChapterMarkerModalOpen] = useState(false);
+  const markers = useMemo(() => readChapters(attributes.chapterMarkers), [attributes.chapterMarkers]);
 
   useEffect(() => {
-    if (url && isFauVideoUrl(url)) {
-      handleSendUrlToApi(url);
-    } else if (url && isYouTubeUrl(url)) {
-      setAttributes({mediaurl: url, url: url});
-    }
-  }, [url]);
-
-  useEffect(() => {
-    if (!url && id) {
-      let tempId;
-      if (id && typeof id === "string") {
-        tempId = parseInt(id);
-      }
-      handleSendUrlToApi(undefined, tempId);
-    }
-    if (!url && rand) {
-      handleSendUrlToApi(undefined, undefined, rand);
-    }
-  }, [id, rand]);
-
-  useEffect(() => {
-    if (!url) return;
-
-    switch (whichProviderIsUsed(url)) {
-      case "youtubeShorts":
-        setAttributes({
-          provider: "youtube",
-          aspectratio: "9/16",
-          orientation: "vertical",
-        });
-        break;
-      case "youtube":
-        setAttributes({ provider: "youtube" });
-        break;
-
-      case "vimeo":
-        setAttributes({ provider: "vimeo" });
-        break;
-      case "fauvideo":
-        setAttributes({ provider: "fauvideo" });
-        break;
-      case "br":
-        setAttributes({ provider: "br" });
-        break;
-      case "ard":
-        setAttributes({ provider: "ard" });
-        break;
-      default:
-        setAttributes({ provider: "fauvideo" });
-        break;
-    }
-  }, [url]);
-
-  const onTimeUpdate = useCallback(
-    ({
-       currentPlayerTime,
-       playerClipStart,
-       playerClipEnd,
-       playerDuration,
-     }: {
-      currentPlayerTime: number;
-      playerClipStart: number;
-      playerClipEnd: number;
-      playerDuration: number;
-    }) => {
-      setPlayerCurrentTime(currentPlayerTime);
-      setPlayerClipStart(playerClipStart);
-      setPlayerClipEnd(playerClipEnd);
-      setPlayerDuration(playerDuration);
-    },
-    []
-  );
-
-  ////////////////////////////////////////
-  // Functions
-
-  const updateAttributesFromOEmbedData = (data: OEmbedData) => {
-    if (!data || typeof data !== "object") {
-      console.error("Invalid oEmbed data structure:", data);
+    setResult(null);
+    setError("");
+    setTime(initialTime);
+    if (!needsPreview) {
       return;
     }
+    const request = new AbortController();
+    sendUrlToApi(url, id, rand, request.signal).then((response) => {
+      if (!request.signal.aborted) {
+        setResult(response);
+        if (response.error) {
+          setError(response.message || __("Video data could not be obtained.", "rrze-video"));
+        }
+      }
+    }).catch(() => {
+      if (!request.signal.aborted) {
+        setError(__("Video data could not be obtained.", "rrze-video"));
+      }
+    });
+    return () => request.abort();
+  }, [url, id, rand, needsPreview]);
 
-    // if (data.video.provider_name contains FAU
-    if (data.video.provider_name && data.video.provider_name.includes("FAU")) {
-      setProviderName("FAU");
+  const video = result?.video;
+  const title = video?.title || "";
+  const youtube = (url && isYouTubeUrl(url)) || video?.provider_name === "YouTube";
+  const Heading = /^h[2-6]$/.test(attributes.titletag) ? attributes.titletag as "h2" | "h3" | "h4" | "h5" | "h6" : "h2";
+  const config: PlayerConfig | undefined = needsPreview && result?.player ? {
+    ...result.player,
+    aspectRatio: attributes.aspectratio,
+    poster: attributes.poster || result.player.poster,
+    start: attributes.start,
+    clipStart: attributes.clipstart,
+    clipEnd: attributes.clipend,
+    loop: attributes.loop,
+    chapters: markers,
+  } : undefined;
 
-      setTitle(data.video.title || "");
-      setDescription(data.video.description || "");
-      setAuthor(data.video.author_name || "");
-      setProviderURL(data.video.provider_videoindex_url || "");
-      setProviderAudioURL(data.video.alternative_Audio || "");
+  /** Save chapter edits in the JSON format supported by legacy blocks. */
+  function saveMarkers(updated: ChapterMarker[]) {
+    setAttributes({ chapterMarkers: JSON.stringify(updated) });
+  }
 
-      setAttributes({
-        mediaurl: data.video.file || "",
-        textAlign: "has-text-align-left",
-        orientation:
-          data.video.width > data.video.height ? "landscape" : "portrait",
-        poster: attributes.poster || data.video.preview_image || "",
-        viewType: data.video.type === "video" ? "video" : "audio",
-      });
-    } else {
-      setProviderName(data.video.provider_name || "");
+  /** Remove the cue containing the playhead in the source timeline. */
+  function handleDeleteCurrentMarker() {
+    saveMarkers(markers.filter((cue) => time.currentTime < cue.startTime || time.currentTime >= cue.endTime));
+  }
+
+  /** Reset the selected source and all source-specific editing options. */
+  function resetBlock() {
+    setIsOpen(false);
+    setAttributes({
+      url: "", id: "", rand: "", secureclipid: undefined, poster: "", titletag: "h2",
+      show: "", textAlign: "", provider: "fauvideo", orientation: "landscape", aspectratio: "16/9",
+      viewType: "video", loop: false, start: 0, clipstart: 0, clipend: 0, chapterMarkers: "[]",
+    });
+  }
+
+  /** Select the preview that matches the stored source and current request state. */
+  function renderPreview() {
+    if (secureclipid) {
+      return <p>{__("Eine Vorschau zugriffsgeschützter Videos im Editor ist nicht möglich.", "rrze-video")}</p>;
     }
-  };
-
-  ////////////////////////////////////////
-  // Render the Edit Component
+    if (config) {
+      return <PlayerPreview config={config} onTime={setTime} />;
+    }
+    if (error) {
+      return <p role="alert">{error}</p>;
+    }
+    if (needsPreview && !result) {
+      return <Spinner />;
+    }
+    if (youtube) {
+      return (
+        <div className={"rrze-video youtube-error-513 ar-" + attributes.aspectratio.replace("/", "-") + " " + attributes.textAlign.toLowerCase()}>
+          <p>{__("YouTube Videos cannot be previewed inside the BlockEditor. Use the Site Preview instead to preview the Video instead.", "rrze-video")}</p>
+        </div>
+      );
+    }
+    return <ServerSideRender block="rrze/rrze-video" attributes={{ ...attributes }} />;
+  }
 
   return (
     <div {...blockProps}>
@@ -331,8 +152,8 @@ export default function Edit(props: EditProps): JSX.Element {
         <>
           <ConfirmDialog
             isOpen={isOpen}
-            onCancel={handleCancel}
-            onConfirm={handleConfirm}
+            onCancel={() => setIsOpen(false)}
+            onConfirm={resetBlock}
           >
             {__(
               "Are you sure you want to reset the video block to factory settings?",
@@ -357,7 +178,7 @@ export default function Edit(props: EditProps): JSX.Element {
                 )}
               </ToolbarItem>
             </ToolbarGroup>
-            {(url && isFauVideoUrl(url)) || providerName === "FAU" ? (
+            {config ? (
               <ToolbarGroup>
                 <ToolbarItem>
                   {() => (
@@ -374,8 +195,8 @@ export default function Edit(props: EditProps): JSX.Element {
                         disabled={
                           !markers.some(
                             (marker: ChapterMarker) =>
-                              playerCurrentTime >= marker.startTime &&
-                              playerCurrentTime <= marker.endTime
+                              time.currentTime >= marker.startTime &&
+                              time.currentTime < marker.endTime
                           )
                         }
                       />
@@ -392,96 +213,46 @@ export default function Edit(props: EditProps): JSX.Element {
           </BlockControls>
           {isChapterMarkerModalOpen && (
             <ChapterMarkerCreator
-              attributes={attributes}
-              setAttributes={setAttributes}
+              markers={markers}
+              setMarkers={saveMarkers}
               onClose={() => setIsChapterMarkerModalOpen(false)}
               times={{
-                playerCurrentTime: playerCurrentTime,
-                playerClipStart: playerClipStart,
-                playerClipEnd: playerClipEnd,
-                playerDuration: playerDuration,
+                playerCurrentTime: time.currentTime,
+                playerClipStart: time.clipStart,
+                playerClipEnd: time.clipEnd,
+                playerDuration: time.duration,
               }}
             />
           )}
-          <div
-            className={`rrze-video-container-${uniqueId}${
-              secureclipid ? " securedVideo" : ""
-            }`}
-            ref={containerRef}
-          >
-            {isTextInString("Title", attributes.show) && (
-              <DynamicHeading tag={attributes.titletag || "h2"} title={title}/>
+          <div className={secureclipid ? "securedVideo" : undefined}>
+            {video && title && isTextInString("Title", attributes.show) && (
+              <Heading>{title}</Heading>
             )}
-            {attributes.secureclipid ? (
-              <p>
-                {__(
-                  "Eine Vorschau zugriffsgeschützter Videos im Editor ist nicht möglich.",
-                  "rrze-video"
-                )}
-              </p>
-            ) : (
-              <>
-                {(url && isFauVideoUrl(url)) || providerName === "FAU" ? (
-                  <RRZEVidstackPlayer
-                    title={title}
-                    mediaurl={mediaurl}
-                    aspectratio={aspectratio}
-                    poster={attributes.poster}
-                    clipend={attributes.clipend}
-                    clipstart={attributes.clipstart}
-                    loop={attributes.loop}
-                    onTimeUpdate={onTimeUpdate}
-                    markers={markers}
-                    viewType={attributes.viewType}
-                  />
-                ) : (url && isYouTubeUrl(url)) || providerName === "YouTube" ? (
-                  <div className={"rrze-video youtube-error-513 " + "ar-" + attributes.aspectratio.replace("/", "-") + " " + attributes.textAlign.toLowerCase()}>
-                    <p>{__("YouTube Videos cannot be previewed inside the BlockEditor. Use the Site Preview instead to preview the Video instead.", "rrze-video")}</p>
-                  </div>
-                ) : (
-                  <ServerSideRender
-                    block="rrze/rrze-video"
-                    attributes={{
-                      url: attributes.url,
-                      show: attributes.show,
-                      rand: attributes.rand,
-                      id: attributes.id || "",
-                      titletag: attributes.titletag,
-                      textAlign: attributes.textAlign,
-                      secureclipid: attributes.secureclipid,
-                      loop: attributes.loop,
-                      start: attributes.start,
-                      clipstart: attributes.clipstart,
-                      clipend: attributes.clipend,
-                    }}
-                  />
-                )}
-              </>
-            )}
-            {isTextInString("link", attributes.show) && (
+            {renderPreview()}
+            {(video || youtube) && attributes.url && isTextInString("link", attributes.show) && (
               <p className="rrze-video-link">
                 <a href={attributes.url} target="_blank" rel="noreferrer">
                   {attributes.url}
                 </a>
               </p>
             )}
-            {isTextInString("desc", attributes.show) && (
-              <p className="rrze-video-desc">{description}</p>
+            {video?.description && isTextInString("desc", attributes.show) && (
+              <p className="rrze-video-desc">{video?.description}</p>
             )}
-            {isTextInString("meta", attributes.show) && (
+            {video && isTextInString("meta", attributes.show) && (
               <dl className="meta">
                 <dt>{__("Autor", "rrze-video")}</dt>
-                <dd>{author}</dd>
+                <dd>{video?.author_name}</dd>
                 <dt>{__("Quelle", "rrze-video")}</dt>
                 <dd>
-                  <a href={providerURL}>
-                    {providerURL?.replace("https://", "")}
+                  <a href={video?.provider_videoindex_url}>
+                    {video?.provider_videoindex_url?.replace("https://", "")}
                   </a>
                 </dd>
                 <dt>{__("Audioformat", "rrze-video")}</dt>
                 <dd>
-                  <a href={providerAudioURL}>
-                    {providerAudioURL?.replace("https://", "")}
+                  <a href={video?.alternative_Audio}>
+                    {video?.alternative_Audio?.replace("https://", "")}
                   </a>
                 </dd>
                 <dt>{__("Provider", "rrze-video")}</dt>

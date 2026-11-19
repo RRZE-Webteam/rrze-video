@@ -65,25 +65,31 @@ registerBlockType(metadata.name, {
           },
           titletag: {
             type: "string",
+            /**
+             * Return the heading level used for the shortcode's video title.
+             *
+             * @param {Object} attrs Parsed shortcode attributes.
+             * @returns {string} Heading tag supported by the block.
+             */
             shortcode: (attrs) => {
               if (
                 ["h2", "h3", "h4", "h5", "h6"].includes(attrs.named.titletag)
               ) {
                 return attrs.named.titletag;
-              } else {
-                return "h2";
               }
+
+              return "h2";
             },
           },
           aspectratio: {
             type: "string",
-            shortcode: (attrs) => {
-              if (!attrs.named.aspectratio) {
-                return "16/9";
-              } else {
-                return attrs.named.aspectratio;
-              }
-            },
+            /**
+             * Read the shortcode's aspect ratio with the legacy video default.
+             *
+             * @param {Object} attrs Parsed shortcode attributes.
+             * @returns {string} Aspect ratio to store on the block.
+             */
+            shortcode: (attrs) => attrs.named.aspectratio || "16/9",
           },
           class: {
             type: "string",

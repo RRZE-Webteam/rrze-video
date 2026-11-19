@@ -5,7 +5,6 @@ namespace RRZE\Video\UI;
 defined('ABSPATH') || exit;
 
 use RRZE\Video\Shortcode;
-use RRZE\Video\Utils\Helper;
 
 class Gutenberg
 {
@@ -59,14 +58,15 @@ class Gutenberg
     }
 
     /**
-     * Register block assets and render callback
+     * Register the block for legacy callers that invoke this method directly.
+     *
+     * @return void
      */
     public static function register_block()
     {
-        // Register the block script and set the render callback
-        register_block_type(__DIR__ . '/build', [
-            'render_callback' => [self::class, 'rrze_video_render_block'],
-        ]);
+        if (!\WP_Block_Type_Registry::get_instance()->is_registered('rrze/rrze-video')) {
+            \RRZE\Video\create_block_rrze_video_block_init();
+        }
     }
 
     /**
@@ -89,5 +89,3 @@ class Gutenberg
         return $categories;
     }
 }
-
-add_action('init', [Gutenberg::class, 'register_block']);

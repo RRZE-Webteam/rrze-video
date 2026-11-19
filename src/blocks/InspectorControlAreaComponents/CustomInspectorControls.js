@@ -6,7 +6,6 @@ import {
   PanelBody,
   BaseControl,
   ToggleControl,
-  __experimentalInputControl as InputControl,
   __experimentalNumberControl as NumberControl,
   __experimentalText as Text,
   __experimentalDivider as Divider,
@@ -15,7 +14,7 @@ import {
   __experimentalToggleGroupControl as ToggleGroupControl,
   __experimentalToggleGroupControlOption as ToggleGroupControlOption,
 } from "@wordpress/components";
-import { InspectorControls } from "@wordpress/block-editor"; // eslint-disable-line import/no-unresolved
+import { InspectorControls } from "@wordpress/block-editor";
 import { useState, useEffect } from "@wordpress/element";
 
 //Imports for custom components
@@ -23,84 +22,52 @@ import CategorySelector from "./CategorySelector";
 import VideoIDSelector from "./VideoIDSelector";
 import ImageSelectorEdit from "./ImageSelector";
 import ShowSelector from "./ShowSelector";
-import { whichProviderIsUsed } from "../Utils/utils";
+import { getSourceAttributes } from "../Utils/utils";
 
 /**
  * Controls the sidebar for videoblock in the blockeditor
- * @param {*} params
- * @returns JSX element
+ * @param {Object}                    props               Block inspector properties.
+ * @param {Object}                    props.attributes    Saved video block values.
+ * @param {(changes: Object) => void} props.setAttributes Update the saved video block values.
+ * @returns {React.ReactElement} The inspector controls for this block.
  */
 const CustomInspectorControls = ({ attributes, setAttributes }) => {
   const [inputURL, setInputURL] = useState(attributes.url);
-  const [secureId, setSecureId] = useState(attributes.secureclipid);
   const [tempClipStart, setTempClipStart] = useState(attributes.clipstart);
   const [tempClipEnd, setTempClipEnd] = useState(attributes.clipend);
-  const [tempStart, setTempStart] = useState(attributes.start);
+
   const { textAlign } = attributes;
 
   /**
    * Handles the submit event of the form for the video url
-   * @param {*} event
+   * @param {Event} event The submitted URL form event.
    */
   const handleToggleSubmit = (event) => {
     event.preventDefault();
-    const url = inputURL;
-
-    // Strip tracking parameters (e.g. ?si=...)
-    const urlObj = new URL(url);
-    urlObj.searchParams.delete("si");
-    const cleanUrl = urlObj.toString();
-
-    const shortsRegex = /((?:www\.)?youtube\.com\/)shorts\//;
-    const youtubeRegex = /((?:www\.)?youtube\.com\/)watch\?v=|youtu\.be\//;
-    const embedRegex = /((?:www\.)?youtube\.com\/)embed\//;
-
-    let newAttributes = {};
-
-    if (shortsRegex.test(cleanUrl)) {
-      newAttributes = {
-        aspectratio: "9/16",
-        provider: "youtube",
-        orientation: "vertical",
-        url: cleanUrl.replace(shortsRegex, "$1embed/"),
-      };
-    } else if (youtubeRegex.test(cleanUrl)) {
-      newAttributes = {
-        aspectratio: "16/9",
-        provider: "youtube",
-        orientation: "landscape",
-        url: /((www\.)youtube\.com\/)watch\?v=/.test(cleanUrl)
-          ? cleanUrl.replace(/((www\.)youtube\.com\/)watch\?v=/, "$1embed/")
-          : cleanUrl,
-      };
-    } else if (embedRegex.test(cleanUrl)) {
-      newAttributes = {
-        aspectratio: "16/9",
-        provider: "youtube",
-        orientation: "landscape",
-        url: cleanUrl, // no need to replace the url, since it's already an embed link
-      };
-    } else {
-      let providername = whichProviderIsUsed(cleanUrl);
-      newAttributes = {
-        aspectratio: "16/9",
-        provider: providername,
-        orientation: "landscape",
-        url: cleanUrl,
-      };
+    const source = getSourceAttributes(inputURL);
+    if (source) {
+      setAttributes(source);
     }
-
-    setAttributes(newAttributes);
   };
 
   useEffect(() => {
     setInputURL(attributes.url);
   }, [attributes.url]);
 
+  /**
+   * Save the aspect ratio chosen in the sidebar.
+   *
+   * @param {string} newAspectratio Ratio expressed as width/height.
+   */
   const handleToggleAspectRatio = (newAspectratio) => {
     setAttributes({ aspectratio: newAspectratio });
   };
 
+  /**
+   * Apply the default aspect ratio for the chosen video orientation.
+   *
+   * @param {string} value Selected orientation.
+   */
   const onChangeOrientation = (value) => {
     if (value === "landscape") {
       setAttributes({ orientation: value, aspectratio: "16/9" });
@@ -109,12 +76,22 @@ const CustomInspectorControls = ({ attributes, setAttributes }) => {
     }
   };
 
+  /**
+   * Keep the URL input editable until the form is submitted.
+   *
+   * @param {React.ChangeEvent<HTMLInputElement>} event Input change event.
+   */
   const onChangeURL = (event) => {
     const url = event.target.value;
     setInputURL(url);
   };
 
-  const clipStartInvalid = tempClipEnd > 0 && tempClipStart >= tempClipEnd;
+  useEffect(() => {
+    setTempClipStart(attributes.clipstart);
+    setTempClipEnd(attributes.clipend);
+  }, [attributes.clipstart, attributes.clipend]);
+
+  const clipStartInvalid = tempClipStart < 0 || tempClipEnd < 0 || (tempClipEnd > 0 && tempClipStart >= tempClipEnd);
 
 
   return (
@@ -280,8 +257,7 @@ const CustomInspectorControls = ({ attributes, setAttributes }) => {
       >
         <Text>
           {__(
-            `You can add videos to your video library by navigating to Dashboard
-            | Video library | Add new.`,
+            "You can add videos to your video library by navigating to Dashboard | Video library | Add new.",
             "rrze-video",
           )}
         </Text>
@@ -314,99 +290,39 @@ const CustomInspectorControls = ({ attributes, setAttributes }) => {
           setAttributes={setAttributes}
         />
       </PanelBody>
-      {attributes.provider === "fauvideo" &&
-        (() => {
-          const hasClip =
-            (attributes.clipstart ?? 0) !== 0 ||
-            (attributes.clipend ?? 0) !== 0;
-          const hasLoop = !!attributes.loop;
-
-          return (
-            <PanelBody
-              title={__("Playback Settings", "rrze-video")}
-              initialOpen={false}
-            >
-              {/* Loop section */}
-              <Spacer>
-                <Heading level={3}>{__("Loop mode", "rrze-video")}</Heading>
-              </Spacer>
-              {hasClip ? (
-                <Notice status="warning" isDismissible={false}>
-                  {__(
-                    "Loop is not available when clip times are set. Remove clip times first.",
-                    "rrze-video",
-                  )}
-                </Notice>
-              ) : (
-                <ToggleControl
-                  checked={attributes.loop}
-                  onChange={(loop) => setAttributes({ loop: loop })}
-                  label={__("Activate looping", "rrze-video")}
-                />
-              )}
-
-              <Divider />
-
-              {/* Clip section */}
-              <Spacer>
-                <Heading level={3}>{__("Clip mode", "rrze-video")}</Heading>
-                <Text style={{ marginBottom: "0.75rem", display: "block" }}>
-                  {__("Crops the video to a specific section.", "rrze-video")}
-                </Text>
-              </Spacer>
-              {hasLoop ? (
-                <Notice status="warning" isDismissible={false}>
-                  {__(
-                    "Clip settings are not available when loop mode is active. Deactivate loop first.",
-                    "rrze-video",
-                  )}
-                </Notice>
-              ) : (
-                <>
-                  <NumberControl
-                    label={__("Clip start time (seconds)", "rrze-video")}
-                    value={tempClipStart}
-                    onChange={(clipstart) =>
-                      setTempClipStart(parseInt(clipstart, 10) || 0)
-                    }
-                    min={0}
-                  />
-                  <NumberControl
-                    label={__("Clip end time (seconds)", "rrze-video")}
-                    value={tempClipEnd}
-                    onChange={(clipend) =>
-                      setTempClipEnd(parseInt(clipend, 10) || 0)
-                    }
-                    min={0}
-                  />
-
-                  {clipStartInvalid && (
-                    <Notice status="error" isDismissible={false}>
-                      {__("Start time must be less than end time.", "rrze-video",)}
-                    </Notice>
-                  )}
-
-                  <Button
-                    isPrimary
-                    disabled={
-                    clipStartInvalid ||
-                      (tempClipStart === attributes.clipstart &&
-                      tempClipEnd === attributes.clipend)
-                    }
-                    onClick={() =>
-                      setAttributes({
-                        clipstart: tempClipStart,
-                        clipend: tempClipEnd,
-                      })
-                    }
-                  >
-                    {__("Apply clip settings", "rrze-video")}
-                  </Button>
-                </>
-              )}
-            </PanelBody>
-          );
-        })()}
+      {attributes.provider === "fauvideo" && (
+        <PanelBody title={__("Playback Settings", "rrze-video")} initialOpen={false}>
+          <ToggleControl
+            checked={Boolean(attributes.loop)}
+            onChange={(loop) => setAttributes({ loop })}
+            label={__("Activate looping", "rrze-video")}
+          />
+          <NumberControl
+            label={__("Clip start time (seconds)", "rrze-video")}
+            value={tempClipStart}
+            onChange={(value) => setTempClipStart(Number(value) || 0)}
+            min={0}
+          />
+          <NumberControl
+            label={__("Clip end time (seconds)", "rrze-video")}
+            value={tempClipEnd}
+            onChange={(value) => setTempClipEnd(Number(value) || 0)}
+            min={0}
+          />
+          {clipStartInvalid && (
+            <Notice status="error" isDismissible={false}>
+              {__("Start time must be less than end time.", "rrze-video")}
+            </Notice>
+          )}
+          <Button
+            variant="primary"
+            disabled={clipStartInvalid || (tempClipStart === attributes.clipstart && tempClipEnd === attributes.clipend)}
+            onClick={() => setAttributes({ clipstart: tempClipStart, clipend: tempClipEnd })}
+          >
+            {__("Apply clip settings", "rrze-video")}
+          </Button>
+        </PanelBody>
+      )}
     </InspectorControls>
   );
 };

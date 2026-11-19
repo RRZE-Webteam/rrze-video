@@ -1,0 +1,842 @@
+# Copyright (C) 2026 RRZE-Webteam
+# This file is distributed under the GNU General Public License Version 3.
+msgid ""
+msgstr ""
+"Project-Id-Version: RRZE Video 6.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/rrze-video\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-11-19T14:22:49+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: rrze-video\n"
+
+#. Plugin Name of the plugin
+#: rrze-video.php
+msgid "RRZE Video"
+msgstr ""
+
+#. Plugin URI of the plugin
+#: rrze-video.php
+msgid "https://github.com/RRZE-Webteam/rrze-video"
+msgstr ""
+
+#. Description of the plugin
+#: rrze-video.php
+msgid "Embed FAU video and audio with Video.js using a block, shortcode or widget."
+msgstr ""
+
+#. Author of the plugin
+#: rrze-video.php
+msgid "RRZE-Webteam"
+msgstr ""
+
+#. Author URI of the plugin
+#: rrze-video.php
+msgid "http://blogs.fau.de/webworking/"
+msgstr ""
+
+#: includes/Main.php:115
+msgid "RRZE Plugins"
+msgstr ""
+
+#: includes/Player/IFrames.php:44
+msgid "The video provider is unknown. It is therefore not possible to embed the video."
+msgstr ""
+
+#: includes/Player/IFrames.php:98
+msgid "Video from ARD Mediathek"
+msgstr ""
+
+#: includes/Player/IFrames.php:105
+msgid "The URL for the ARD Mediathek is invalid or incorrect."
+msgstr ""
+
+#: includes/Player/IFrames.php:121
+msgid "Video from BR Mediathek"
+msgstr ""
+
+#: includes/Player/IFrames.php:128
+msgid "The URL for the BR Mediathek is invalid or incorrect."
+msgstr ""
+
+#: includes/Player/OEmbed.php:148
+msgid "The FAU-Video URL does not contain a valid video ID"
+msgstr ""
+
+#: includes/Player/OEmbed.php:150
+msgid "The call refers to a video collection. This cannot be integrated. So call up the video directly under the URL:"
+msgstr ""
+
+#: includes/Player/OEmbed.php:153
+msgid "The call refers to a collection of courses. This cannot be integrated. So call up the video directly under the URL:"
+msgstr ""
+
+#: includes/Player/OEmbed.php:184
+msgid "Invalid oEmbed response (not JSON)"
+msgstr ""
+
+#: includes/Player/OEmbed.php:206
+msgid "Provider returned error status"
+msgstr ""
+
+#: includes/Player/Player.php:61
+msgid "Error when displaying the video player: Insufficient data was transferred."
+msgstr ""
+
+#: includes/Player/Player.php:79
+#: includes/Player/Player.php:202
+msgid "Unknown video source"
+msgstr ""
+
+#: includes/Player/Player.php:103
+#: includes/Player/Player.php:105
+#: includes/Player/Player.php:126
+#: includes/Player/Player.php:144
+#: includes/Player/Player.php:179
+#: includes/Player/Player.php:181
+#: includes/Utils/Error.php:22
+msgid "Error getting the video"
+msgstr ""
+
+#: includes/Player/Player.php:105
+#: includes/Player/Player.php:145
+#: includes/Player/Player.php:181
+#: build/blocks/index.js:1
+msgid "Video data could not be obtained."
+msgstr ""
+
+#: includes/Player/Player.php:127
+msgid "No API Key is stored inside the Video Plugin settings."
+msgstr ""
+
+#: includes/Player/Player.php:136
+msgid "Secured Video embed."
+msgstr ""
+
+#: includes/Player/Player.php:137
+msgid "We are sorry, but you cannot view this video because you are currently not connected to the university network. <br> Please use the following link to watch the video on the FAU video portal directly or restart your webbrowser after connecting to the university network: "
+msgstr ""
+
+#: includes/Player/Player.php:138
+#: includes/Providers/FAUTV.php:124
+msgid "Watch the video on the video portal"
+msgstr ""
+
+#: includes/Player/Player.php:191
+msgid "Link"
+msgstr ""
+
+#: includes/Player/Player.php:194
+#: includes/Player/Player.php:314
+#: includes/Player/Player.php:342
+msgid "Source"
+msgstr ""
+
+#: includes/Player/Player.php:202
+msgid "The following address could not be assigned to a known video provider or it does not have a suitable interface for retrieving videos."
+msgstr ""
+
+#: includes/Player/Player.php:202
+msgid "So please call up the video by directly following the link below:"
+msgstr ""
+
+#: includes/Player/Player.php:267
+msgid "No valid video provider was found. As a result, the video cannot be played or could not be recognized."
+msgstr ""
+
+#: includes/Player/Player.php:285
+msgid "Video provider incorrectly defined."
+msgstr ""
+
+#: includes/Player/Player.php:296
+msgid "Author"
+msgstr ""
+
+#: includes/Player/Player.php:318
+msgid "Video with presentation slides"
+msgstr ""
+
+#: includes/Player/Player.php:322
+msgid "Audio Format"
+msgstr ""
+
+#: includes/Player/Player.php:326
+#: build/blocks/index.js:1
+msgid "Provider"
+msgstr ""
+
+#: includes/Player/Player.php:345
+msgid "This video is part of a video collection"
+msgstr ""
+
+#: includes/Providers/FAUTV.php:93
+#: includes/Utils/Utils.php:89
+msgid "Subtitles"
+msgstr ""
+
+#: includes/Providers/Vimeo.php:41
+msgid "Vimeo Video"
+msgstr ""
+
+#: includes/Providers/YouTube.php:53
+msgid "YouTube Video"
+msgstr ""
+
+#: includes/Shortcode.php:47
+msgid "ID Number"
+msgstr ""
+
+#: includes/Shortcode.php:48
+msgid "ID number of the video in the video library in the backend."
+msgstr ""
+
+#: includes/Shortcode.php:54
+msgid "Clip ID Number"
+msgstr ""
+
+#: includes/Shortcode.php:55
+msgid "Clip ID number of the video Clip"
+msgstr ""
+
+#: includes/Shortcode.php:61
+msgid "Starting time of the Clip"
+msgstr ""
+
+#: includes/Shortcode.php:62
+msgid "Starts the player at the selected time"
+msgstr ""
+
+#: includes/Shortcode.php:68
+msgid "Clips the of the video for looping video content"
+msgstr ""
+
+#: includes/Shortcode.php:69
+msgid "Clips the end of the video. Number in seconds"
+msgstr ""
+
+#: includes/Shortcode.php:75
+msgid "Clips the start of the video for looping video content"
+msgstr ""
+
+#: includes/Shortcode.php:76
+msgid "Clips the beginning of the video. Number in seconds"
+msgstr ""
+
+#: includes/Shortcode.php:82
+#: includes/Shortcode.php:83
+msgid "Loops the video"
+msgstr ""
+
+#: includes/Shortcode.php:90
+msgid "URL (Video)"
+msgstr ""
+
+#: includes/Shortcode.php:96
+msgid "URL (thumbnail)"
+msgstr ""
+
+#: includes/Shortcode.php:102
+msgid "Titletag"
+msgstr ""
+
+#: includes/Shortcode.php:108
+#: includes/UI/CPT.php:144
+msgid "Category"
+msgstr ""
+
+#: includes/Shortcode.php:109
+msgid "Category (slug) of the video library from which a video is to be shown randomly."
+msgstr ""
+
+#: includes/Shortcode.php:115
+#: includes/Shortcode.php:150
+msgid "CSS Classes"
+msgstr ""
+
+#: includes/Shortcode.php:116
+#: includes/Shortcode.php:151
+msgid "CSS classes that the shortcode should receive."
+msgstr ""
+
+#: includes/Shortcode.php:122
+#: build/blocks/index.js:1
+msgid "Show Title"
+msgstr ""
+
+#: includes/Shortcode.php:123
+msgid "Display the title over the video."
+msgstr ""
+
+#: includes/Shortcode.php:129
+msgid "Show Info"
+msgstr ""
+
+#: includes/Shortcode.php:130
+msgid "Show metainfo under the video."
+msgstr ""
+
+#: includes/Shortcode.php:136
+msgid "Fields"
+msgstr ""
+
+#: includes/Shortcode.php:137
+msgid "Fields to be displayed, overwriting the above checkboxes."
+msgstr ""
+
+#: includes/Shortcode.php:143
+#: build/blocks/index.js:1
+msgid "Aspect Ratio"
+msgstr ""
+
+#: includes/Shortcode.php:144
+msgid "Aspect ratio of the video."
+msgstr ""
+
+#: includes/UI/CPT.php:26
+msgctxt "Post Type General Name"
+msgid "Videothek"
+msgstr ""
+
+#: includes/UI/CPT.php:27
+msgctxt "Post Type Singular Name"
+msgid "Video"
+msgstr ""
+
+#: includes/UI/CPT.php:28
+msgid "Videothek"
+msgstr ""
+
+#: includes/UI/CPT.php:32
+#: build/front.js:1
+msgid "Video"
+msgstr ""
+
+#: includes/UI/CPT.php:33
+msgid "Create video collection"
+msgstr ""
+
+#. translators: %s: Categories.
+#: includes/UI/CPT.php:124
+#, php-format
+msgid "Display all %s"
+msgstr ""
+
+#: includes/UI/CPT.php:143
+msgid "Title"
+msgstr ""
+
+#: includes/UI/CPT.php:145
+msgid "ID"
+msgstr ""
+
+#: includes/UI/CPT.php:146
+#: includes/UI/Metabox.php:36
+#: includes/UI/Widget.php:134
+msgid "URL"
+msgstr ""
+
+#: includes/UI/CPT.php:147
+msgid "Thumbnail"
+msgstr ""
+
+#: includes/UI/Metabox.php:23
+msgid "Video data"
+msgstr ""
+
+#: includes/UI/Metabox.php:34
+msgid "Web address (URL) for the video on the video portal used (FAU video portal, YouTube, Vimeo or others)."
+msgstr ""
+
+#: includes/UI/Settings.php:20
+msgid "Video Settings"
+msgstr ""
+
+#: includes/UI/Settings.php:21
+msgid "RRZE Video Settings"
+msgstr ""
+
+#: includes/UI/Settings.php:33
+msgid "Settings options for the RRZE Video plugin."
+msgstr ""
+
+#: includes/UI/Widget.php:22
+msgid "Displays videos in the sidebar or in the footer."
+msgstr ""
+
+#: includes/UI/Widget.php:110
+msgid "Please select a video from your local video library:"
+msgstr ""
+
+#: includes/UI/Widget.php:112
+msgid "Select a video from the video library"
+msgstr ""
+
+#: includes/UI/Widget.php:120
+msgid "There are no videos in your video library yet."
+msgstr ""
+
+#: includes/UI/Widget.php:128
+msgid "Video source"
+msgstr ""
+
+#: includes/UI/Widget.php:130
+msgid "Selection via URL"
+msgstr ""
+
+#: includes/UI/Widget.php:133
+msgid "Enter a URL to the video you want:"
+msgstr ""
+
+#: includes/UI/Widget.php:137
+msgid "e.g. https://www.video.uni-erlangen.de/webplayer/id/13953"
+msgstr ""
+
+#: includes/UI/Widget.php:138
+msgid "Supported video sources are currently: FAU video portal, YouTube and Vimeo."
+msgstr ""
+
+#: includes/UI/Widget.php:144
+msgid "Alternative chose a video by list"
+msgstr ""
+
+#: includes/UI/Widget.php:148
+msgid "Or select a category from your local video library to display a random video from this:"
+msgstr ""
+
+#: includes/UI/Widget.php:167
+msgid "Choose a category"
+msgstr ""
+
+#: includes/UI/Widget.php:180
+msgid "Video options"
+msgstr ""
+
+#: includes/UI/Widget.php:182
+msgid "Widget Title:"
+msgstr ""
+
+#: includes/UI/Widget.php:187
+msgid "Show title"
+msgstr ""
+
+#: includes/UI/Widget.php:188
+msgid "Show video title above the video; override widget title if set."
+msgstr ""
+
+#: includes/UI/Widget.php:192
+msgid "Link to source"
+msgstr ""
+
+#: includes/UI/Widget.php:193
+msgid "Provide a link to the original source at the video provider."
+msgstr ""
+
+#: includes/UI/Widget.php:197
+msgid "Show metadata"
+msgstr ""
+
+#: includes/UI/Widget.php:198
+msgid "Author, copyright, link to source and description if given."
+msgstr ""
+
+#: includes/UI/Widget.php:202
+msgid "Show complete information"
+msgstr ""
+
+#: includes/UI/Widget.php:203
+msgid "Metadata, link to source and description if given."
+msgstr ""
+
+#: includes/Utils/Error.php:25
+msgid "The video ID used is invalid or could not be assigned to a video."
+msgstr ""
+
+#: includes/Utils/Error.php:27
+msgid "No video from the specified category could be found."
+msgstr ""
+
+#: includes/Utils/Error.php:30
+msgid "Neither a valid ID nor a valid URL was specified for a video."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Edit Chapter Markers"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Marker Label"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Start Time"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Invalid time format."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "End time must be greater than start time."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Set to Current Time"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "End Time"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Set to End of Video"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Add Marker"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Markers"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Label"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Actions"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Edit Marker"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Delete Marker"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "No marker at the current position to delete."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Delete Marker at Current Position"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Close"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Save"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Cancel"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Marker Overlap"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "The new marker overlaps with existing markers. Overlapping markers will be adjusted or removed. Do you want to proceed?"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Heading level"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Categories"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Don't show random videos."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Add Categories via Dashboard > Video Library > Categories to use this feature."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "No video selected"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Add Videos via Dashboard > Video Library to use this feature."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "To edit the background image, you need permission to upload media."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Background image"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Set Video Thumbnail"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Video Thumbnail"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Replace Video Thumbnail"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Remove Video Thumbnail"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Show Videolink"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Show Metadata"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Show Description"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "URL Settings"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Enter a video url from FAU Videoportal, YouTube, Vimeo, ARD, BR or Twitter."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Video URL"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Update the Video URL"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Embed Video from URL"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Video Display Settings"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Individual Thumbnail"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Replaces the Thumbnail with the image you selected."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "In rare cases it can be useful to select an aspect ratio to prevent black borders. Only affects FAU Video embeds."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Controls the video orientation. Vertical videos are displayed in portrait mode."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Orientation"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Landscape mode"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Vertical video"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Controls the video alignment for vertical Videos."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Alignment"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Left"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Center"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Right"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Aspect ratio"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Video Library"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "You can add videos to your video library by navigating to Dashboard | Video library | Add new."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Random Output"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "You can select a Video library category and a random video will be displayed from this category."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Individual Videos"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "You can select a Video from within your Video library."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Playback Settings"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Activate looping"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Clip start time (seconds)"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Clip end time (seconds)"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Start time must be less than end time."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Apply clip settings"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Add your Video URL"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Add your Video URL from FAU Videoportal, YouTube, ARD, ZDF or Vimeo."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Are you sure you want to reset the video block to factory settings?"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Reset Video block"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Add Chapter Markers"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Delete Current Marker"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Edit Markers"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Eine Vorschau zugriffsgeschützter Videos im Editor ist nicht möglich."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "YouTube Videos cannot be previewed inside the BlockEditor. Use the Site Preview instead to preview the Video instead."
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Autor"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Quelle"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Audioformat"
+msgstr ""
+
+#: build/blocks/index.js:1
+msgid "Videoportal der FAU (Friedrich-Alexander-Universität Erlangen-Nürnberg)"
+msgstr ""
+
+#: build/front.js:1
+msgid "Audio"
+msgstr ""
+
+#: build/front.js:1
+msgid "Chapters"
+msgstr ""
+
+#: build/blocks/block.json
+msgctxt "block title"
+msgid "Video"
+msgstr ""
+
+#: build/blocks/block.json
+msgctxt "block keyword"
+msgid "video"
+msgstr ""
+
+#: build/blocks/block.json
+msgctxt "block keyword"
+msgid "fauvideo"
+msgstr ""
+
+#: build/blocks/block.json
+msgctxt "block keyword"
+msgid "fautv"
+msgstr ""
+
+#: build/blocks/block.json
+msgctxt "block keyword"
+msgid "youtube"
+msgstr ""
+
+#: build/blocks/block.json
+msgctxt "block keyword"
+msgid "vimeo"
+msgstr ""
+
+#: build/blocks/block.json
+msgctxt "block keyword"
+msgid "embed"
+msgstr ""
+
+#: build/blocks/block.json
+msgctxt "block keyword"
+msgid "rrze video"
+msgstr ""
+
+#: build/blocks/block.json
+msgctxt "block keyword"
+msgid "rrze"
+msgstr ""
+
+#: build/blocks/block.json
+msgctxt "block description"
+msgid "Embeds videos from FAUVideo, YouTube & Co."
+msgstr ""

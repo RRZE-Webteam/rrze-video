@@ -65,7 +65,7 @@
 	.iframecontainer {
 		position: relative;
 		padding-bottom: 52%;
-		// 	56,25 Prozent steht für 16:9, 74,25 Prozent für 4:3 und 50 Prozent entspricht 16:10.
+		// 56,25 Prozent entsprechen einem Seitenverhältnis von 16:9.
 		padding-top: 30px;
 		height: 0;
 		overflow: hidden;
@@ -98,7 +98,7 @@
 
 	.plyr--audio {
 		border: 1px solid var(--color-ContentBorders, #dfe6ec);
-		box-shadow: 0 2px 5px rgba(0, 0, 0, .2);
+		box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
 	}
 
 	.ar-16-9 {
@@ -118,7 +118,7 @@
 	}
 
 	.ar-240-1 {
-		aspect-ratio: 2.40/1;
+		aspect-ratio: 2.4/1;
 	}
 
 	.ard {
@@ -131,6 +131,7 @@
 	}
 
 	@keyframes fadeIn {
+
 		from {
 			opacity: 0;
 		}
@@ -141,6 +142,7 @@
 	}
 
 	@keyframes fadeOut {
+
 		from {
 			opacity: 1;
 		}
@@ -152,10 +154,6 @@
 
 	p.rrze-video-title {
 		position: absolute;
-		top: 0px;
-		left: 0px;
-		margin-right: 0px;
-		padding: 0.2em 0.4em;
 
 		// color: var(--color-primary-ci-hell-kontrast, #fff);
 		color: #fff;
@@ -179,9 +177,9 @@
 
 	p.minified {
 		position: absolute;
-		top: 0px;
-		left: 0px;
-		margin-right: 0px;
+		top: 0;
+		left: 0;
+		margin-right: 0;
 		padding: 0.4em 0.75em;
 
 		color: #fff;
@@ -196,7 +194,7 @@
 		max-width: 100%;
 		overflow: hidden;
 		white-space: nowrap;
-		word-wrap: normal;
+		overflow-wrap: normal;
 		text-overflow: ellipsis;
 	}
 
@@ -234,6 +232,6 @@
 	}
 }
 
-#content .rrze-video p.rrze-video-title{
+#content .rrze-video p.rrze-video-title {
 	max-width: 100%;
 }

@@ -1,149 +1,90 @@
-import HLS from 'hls.js';
+import { __ } from '@wordpress/i18n';
 import './styles.scss';
-import { isHLSProvider, VTTContent } from 'vidstack';
-import 'vidstack/player/styles/default/theme.css';
-import 'vidstack/player/styles/default/layouts/video.css';
-import 'vidstack/player';
-import 'vidstack/player/layouts';
-import 'vidstack/player/ui';
+import { isHls, readConfig, upgradeCachedPlayer } from '../player/config';
+import type { FauPlayer } from '../player/player';
 
-interface ChapterMarker {
-  startTime: number;
-  endTime: number;
-  text: string;
-}
+const selector = '.rrze-video-player[data-rrze-player]';
+const cached = '.rrze-video media-player, .rrze-video-container[data-video-id] media-player';
+const mounted = new Map<HTMLElement, { identity: string; player?: FauPlayer }>();
 
-interface ChapterMarkerData {
-  chapterMarkers?: ChapterMarker[];
-}
-
-interface RRZEVideoWindow extends Window {
-  rrzeVideoData?: Record<string, ChapterMarkerData>;
-}
-
-const parseChapterMarkers = (
-  container: HTMLElement | null
-): ChapterMarker[] => {
-  if (!container) {
-    return [];
-  }
-
-  const serializedMarkers = container.dataset.chapterMarkers;
-
-  if (serializedMarkers) {
-    try {
-      const markers = JSON.parse(serializedMarkers);
-      return Array.isArray(markers) ? markers : [];
-    } catch (error) {
-      console.error('Invalid chapter marker data.', error);
-      return [];
-    }
-  }
-
-  // Backward compatibility for cached markup rendered by older plugin versions.
-  const videoId = container.dataset.videoId;
-  return videoId
-    ? (window as RRZEVideoWindow).rrzeVideoData?.[videoId]?.chapterMarkers ?? []
-    : [];
-};
-
-const initializePlayers = () => {
-  const players = document.querySelectorAll('media-player');
-
-  if (!players.length) {
+/** Apply rendering updates in place and cancel stale asynchronous HLS loads when a source changes. */
+async function update(host: HTMLElement): Promise<void> {
+  const config = readConfig(host);
+  const existing = mounted.get(host);
+  if (!config) {
+    existing?.player?.destroy();
+    mounted.delete(host);
     return;
   }
-
-  players.forEach((player) => {
-    if (player.dataset.rrzeVideoInitialized === "true") {
-      return;
-    }
-
-    player.dataset.rrzeVideoInitialized = "true";
-
-    const container = player.closest<HTMLElement>(
-      ".rrze-video-container[data-video-id]",
-    );
-    const chapterMarkers = parseChapterMarkers(container);
-
-    if (chapterMarkers.length > 0) {
-      // Format chapter markers into the VTTContent structure.
-      const content: VTTContent = {
-        cues: chapterMarkers.map((marker) => ({
-          startTime: marker.startTime,
-          endTime: marker.endTime,
-          text: marker.text,
-        })),
-      };
-
-      // Add JSON chapter markers to the media player using the Track API.
-      player.textTracks.add({
-        type: "json",
-        kind: "chapters",
-        language: "en-US",
-        default: true,
-        content,
+  const identity = JSON.stringify([config.viewType, config.sources, config.tracks]);
+  if (existing?.identity === identity && existing.player) {
+    existing.player.update(config);
+    return;
+  }
+  existing?.player?.destroy();
+  const state: { identity: string; player?: FauPlayer } = { identity };
+  mounted.set(host, state);
+  try {
+    const [{ FauPlayer: Player }] = await Promise.all([
+      import(/* webpackChunkName: "rrze-player" */ '../player/player'),
+      isHls(config.sources[0]) ? import(/* webpackChunkName: "rrze-hls" */ '@videojs/html/media/hlsjs-video') : undefined,
+    ]);
+    if (mounted.get(host) === state && host.isConnected) {
+      // WordPress loads translations for the registered front.js entry point.
+      state.player = new Player(host, config, {
+        audio: __('Audio', 'rrze-video'),
+        video: __('Video', 'rrze-video'),
+        chapters: __('Chapters', 'rrze-video'),
       });
     }
-
-    // Add support for HLS playback.
-    player.addEventListener("provider-change", (event: CustomEvent) => {
-      const provider = event.detail;
-      if (isHLSProvider(provider)) {
-        provider.library = HLS;
-      }
-    });
-    // Reset to clip start after clip ends to allow replay
-    const clipStartAttr = player.getAttribute("data-clip-start");
-    const clipEndAttr = player.getAttribute("data-clip-end");
-
-    if (clipStartAttr && clipEndAttr) {
-      const clipStart = parseFloat(clipStartAttr);
-      const clipEnd = parseFloat(clipEndAttr);
-      const clipDuration = clipEnd - clipStart;
-
-      if (
-        !Number.isNaN(clipStart) &&
-        !Number.isNaN(clipEnd) &&
-        clipEnd > clipStart
-      ) {
-        let clipFinished = false;
-
-        player.addEventListener("timeupdate", () => {
-          const media = player as any;
-          const currentTime = media.currentTime ?? 0;
-
-          if (!clipFinished && currentTime >= clipDuration - 0.05) {
-            clipFinished = true;
-            media.pause();
-            media.currentTime = 0;
-          }
-        });
-
-        player.addEventListener("play", () => {
-          const media = player as any;
-
-          if (clipFinished || media.currentTime >= clipDuration - 0.05) {
-            media.currentTime = 0;
-            clipFinished = false;
-          }
-        });
-
-        player.addEventListener("seeking", () => {
-          const media = player as any;
-          if (media.currentTime > clipDuration) {
-            media.currentTime = 0;
-          }
-        });
-      }
+  } catch (error) {
+    if (mounted.get(host) === state) {
+      mounted.delete(host);
     }
-  });
-};
-
-initializePlayers();
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initializePlayers, {
-    once: true,
-  });
+    console.error('RRZE Video', error);
+  }
 }
+
+/** Find RRZE players, including PHP-rendered caches from the preceding release. */
+function discover(root: Element | Document): void {
+  if (root instanceof HTMLElement && root.matches(cached)) {
+    upgradeCachedPlayer(root);
+  }
+  root.querySelectorAll<HTMLElement>(cached).forEach(upgradeCachedPlayer);
+  if (root instanceof HTMLElement && root.matches(selector)) {
+    void update(root);
+  }
+  root.querySelectorAll<HTMLElement>(selector).forEach((host) => void update(host));
+}
+
+/** Observe Gutenberg mounts and PHP block updates in the document that registered the player components. */
+const observer = new MutationObserver((records) => {
+  for (const record of records) {
+    if (record.type === 'attributes' && record.target instanceof HTMLElement) {
+      if (record.attributeName === 'data-rrze-player' && (record.target.matches(selector) || mounted.has(record.target))) {
+        void update(record.target);
+      } else if (record.attributeName === 'data-chapter-markers') {
+        discover(record.target);
+      }
+    } else {
+      record.addedNodes.forEach((node) => {
+        if (node instanceof Element) {
+          discover(node);
+        }
+      });
+    }
+  }
+  for (const [host, state] of mounted) {
+    if (host.isConnected && host.ownerDocument === document) {
+      continue;
+    }
+    state.player?.destroy();
+    mounted.delete(host);
+  }
+});
+
+observer.observe(document.documentElement, {
+  subtree: true, childList: true, attributes: true,
+  attributeFilter: ['data-rrze-player', 'data-chapter-markers'],
+});
+discover(document);

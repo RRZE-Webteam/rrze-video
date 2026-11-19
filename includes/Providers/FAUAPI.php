@@ -5,10 +5,15 @@ namespace RRZE\Video\Providers;
 defined('ABSPATH') || exit;
 
 use RRZE\Video\Utils\FSD_Data_Encryption;
-use RRZE\Video\Utils\Helper;
 
 class FAUAPI
 {
+    /**
+     * Request the stream authorized by the FAU portal for this viewer.
+     *
+     * @param int $clipId Portal clip ID.
+     * @return array|null Playable media metadata, or null when access is denied.
+     */
     public static function getStreamingURI($clipId)
     {
         $environment = wp_get_environment_type();
@@ -19,14 +24,21 @@ class FAUAPI
             $ip = self::getClientIP();
         } else {
             // Use server IP in production
-            $ip = $_SERVER['REMOTE_ADDR'];
+            $ip = $_SERVER['REMOTE_ADDR'] ?? '';
         }
 
-        $ip_long = ip2long($ip);
+        // The portal's "for" parameter requires the viewer's numeric IPv4 address.
+        $ip_long = ip2long((string) $ip);
+        if ($ip_long === false) {
+            return null;
+        }
 
         $data_encryption = new FSD_Data_Encryption();
         $encrypted_api_key = get_option('rrze_video_api_key');
         $bearerToken = $data_encryption->decrypt($encrypted_api_key);
+        if (!is_string($bearerToken) || $bearerToken === '') {
+            return null;
+        }
 
         $request_url = 'https://www.api.video.uni-erlangen.de/api/v1/clips/' . $clipId . '/?for=' . $ip_long;
 
@@ -47,7 +59,7 @@ class FAUAPI
 
         $response_code = wp_remote_retrieve_response_code($response);
         if ($response_code != 200) {
-            error_log('HTTP Request failed. Response code: ' . $response_code . ' - ' . wp_remote_retrieve_body($response));
+            error_log('FAU video request failed with HTTP status ' . $response_code);
             return null;
         }
 
@@ -55,21 +67,18 @@ class FAUAPI
         $data = json_decode($body, true);
 
         if (json_last_error() === JSON_ERROR_NONE && $data !== null && isset($data['data']['files']['video'])) {
-            $video_data = [
+            return [
                 'url' => $data['data']['files']['video'],
-                'vtt' => $data['data']['files']['vtt'],
-                'audio' => $data['data']['files']['audio'],
-                'title' => $data['data']['title'],
-                'description' => $data['data']['description'],
-                'language' => $data['data']['language'],
-                'poster' => $data['data']['files']['posterImage'],
+                'vtt' => $data['data']['files']['vtt'] ?? '',
+                'audio' => $data['data']['files']['audio'] ?? '',
+                'title' => $data['data']['title'] ?? '',
+                'description' => $data['data']['description'] ?? '',
+                'language' => $data['data']['language'] ?? '',
+                'poster' => $data['data']['files']['posterImage'] ?? '',
             ];
-
-            // Helper::debug($video_data);
-            return $video_data;
         }
 
-        error_log('Unexpected response format: ' . $body);
+        error_log('FAU video request returned no playable stream.');
         return null;
     }
 

@@ -2,7 +2,7 @@
   "$schema": "https://schemas.wp.org/trunk/block.json",
   "apiVersion": 3,
   "name": "rrze/rrze-video",
-  "version": "5.0.7",
+  "version": "6.0.0",
   "title": "Video",
   "keywords": [
     "video",
@@ -24,7 +24,6 @@
     "file:./index.js"
   ],
   "editorStyle": "file:./index.css",
-  "style": "file:./style-index.css",
   "attributes": {
     "id": {
       "type": "string",

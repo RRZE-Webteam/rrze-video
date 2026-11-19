@@ -1,95 +1,65 @@
 /**
- * Checks if a text is part of a comma separated string
- * @param {*} text The text to check
- * @param {*} commaSeparatedString The comma separated string to check against
- * @returns boolean
+ * Check whether the shortcode's show attribute enables the requested field.
+ *
+ * @param text                 Field name, matched case-insensitively.
+ * @param commaSeparatedString Saved list of fields.
+ * @returns Whether the field is enabled.
  */
-export const isTextInString = (text: string, commaSeparatedString: string) => {
-  if (commaSeparatedString === undefined) {
-    console.log(`commaSeparatedString is undefined: ${commaSeparatedString} ${text}`);
-    return false;
-  } else {
-    let commaSeparatedStringLowerCase = commaSeparatedString.toLowerCase();
-    let array = commaSeparatedStringLowerCase.split(",");
+export const isTextInString = (text: string, commaSeparatedString = ""): boolean => {
+  return commaSeparatedString.toLowerCase().split(",").some((field) => field.trim() === text.toLowerCase());
+};
 
-    if (array.includes(text.toLowerCase())) {
-      return true;
-    } else {
-      return false;
+/** Parse a saved or newly entered HTTP media URL without interrupting editing on invalid input. */
+function parseMediaUrl(input: string): URL | undefined {
+  try {
+    const url = new URL(input);
+    return ["http:", "https:"].includes(url.protocol) ? url : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Determine whether WordPress can request the public FAU metadata for this source. */
+export function isFauVideoUrl(input: string): boolean {
+  const host = parseMediaUrl(input)?.hostname.replace(/^www\./, "");
+  return host === "video.uni-erlangen.de" || host === "video.fau.de" || host === "fau.tv";
+}
+
+/** Identify YouTube sources that require the full page preview. */
+export function isYouTubeUrl(input: string): boolean {
+  const host = parseMediaUrl(input)?.hostname.replace(/^www\./, "");
+  return host === "youtube.com" || host === "youtu.be";
+}
+
+/** Derive the same saved attributes when entering a URL in the placeholder or inspector. */
+export function getSourceAttributes(input: string) {
+  const url = parseMediaUrl(input);
+  if (!url) {
+    return undefined;
+  }
+  url.searchParams.delete("si");
+  const host = url.hostname.replace(/^www\./, "");
+  let provider = "fauvideo";
+  let portrait = false;
+  if (isYouTubeUrl(input)) {
+    provider = "youtube";
+    portrait = url.pathname.startsWith("/shorts/");
+    let videoId;
+    if (portrait) {
+      videoId = url.pathname.split("/")[2];
+    } else if (url.pathname === "/watch") {
+      videoId = url.searchParams.get("v");
     }
+    if (videoId) {
+      url.pathname = "/embed/" + encodeURIComponent(videoId);
+      url.searchParams.delete("v");
+    }
+  } else if (host === "vimeo.com" || host === "player.vimeo.com") {
+    provider = "vimeo";
+  } else if (host === "ardmediathek.de" || host === "ard.de") {
+    provider = "ard";
+  } else if (host === "br.de") {
+    provider = "br";
   }
-};
-
-/**
- * Evaluates which Provider is used for the video
- * @param {String} url
- * @returns String with the provider name
- */
-export const whichProviderIsUsed = (url: string) => {
-  const regexYoutubeShorts = /((?:www\.)?youtube\.com\/)shorts\//;
-  const regexYoutube = /((?:www\.)?youtube\.com\/embed\/)|((?:www\.)?youtube\.com\/)|(youtu\.be\/)/;
-  const regexVimeo = /(www\.vimeo\.com\/)/;
-  const regexFau = /(www\.fau\.de\/)/;
-  const regexBr = /(www\.br\.de\/)/;
-  const regexArd = /(www\.ard\.de\/)/;
-
-  if (regexYoutubeShorts.test(url)) {
-    return "youtubeShorts";
-  } else if (regexYoutube.test(url)) {
-    return "youtube";
-  } else if (regexVimeo.test(url)) {
-    return "vimeo";
-  } else if (regexFau.test(url)) {
-    return "fauvideo";
-  } else if (regexBr.test(url)) {
-    return "br";
-  } else if (regexArd.test(url)) {
-    return "ard";
-  } else {
-    return "fauvideo"; // default
-  }
+  return { url: url.href, provider, aspectratio: portrait ? "9/16" : "16/9", orientation: portrait ? "vertical" : "landscape" };
 }
-
-// Known FAU domains
-const fauDomains = [
-  "video.uni-erlangen.de",
-  "video.fau.de",
-  "www.video.uni-erlangen.de",
-  "www.video.fau.de",
-  "fau.tv",
-  "www.fau.tv",
-];
-
-export const isFauVideoUrl = (url: string): boolean => {
-  const urlDomain = new URL(url).hostname;
-  return fauDomains.includes(urlDomain);
-}
-
-export const isYouTubeUrl = (url: string): boolean => {
-  const youtubeDomains = ["youtube.com", "www.youtube.com", "youtu.be"];
-  const urlDomain = new URL(url).hostname;
-  return youtubeDomains.includes(urlDomain);
-}
-
-/**
- * Map aspect ratio strings to CSS helper classes so editor markup
- * can reuse the same styling rules the frontend expects.
- */
-export const getAspectRatioClass = (aspectratio?: string): string => {
-  switch (aspectratio) {
-    case "4/3":
-      return "ar-4-3";
-    case "21/9":
-      return "ar-21-9";
-    case "1/1":
-      return "ar-1-1";
-    case "2.35/1":
-      return "ar-235-1";
-    case "2.40/1":
-      return "ar-240-1";
-    case "9/16":
-      return "ar-9-16";
-    default:
-      return "ar-16-9";
-  }
-};

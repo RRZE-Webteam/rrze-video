@@ -11,23 +11,17 @@
 import { __ } from "@wordpress/i18n";
 import { withSelect } from "@wordpress/data";
 
-const {
-  MediaUpload,
-  MediaUploadCheck,
-// eslint-disable-next-line no-undef
-} = wp.blockEditor;
-// eslint-disable-next-line no-undef
-const { Button, ResponsiveWrapper, Spinner } = wp.components;
-// eslint-disable-next-line no-undef
-const { compose } = wp.compose;
+import { MediaUpload, MediaUploadCheck } from "@wordpress/block-editor";
+import { Button, ResponsiveWrapper, Spinner } from "@wordpress/components";
+
 const ALLOWED_MEDIA_TYPES = ["image"];
 
 /**
  * Creates a button to select an image from the media library 
  * for the InspectorControls Sidebar. HOC withSelect is used to
  * retrieve the image from the media library.
- * @param {*} props 
- * @returns 
+ * @param {Object} props Block attributes and the selected media attachment.
+ * @returns {React.ReactElement} The thumbnail selection controls.
  */
 const ImageSelectorEdit = (props) => {
   const { attributes, setAttributes, bgImage } = props;
@@ -41,12 +35,11 @@ const ImageSelectorEdit = (props) => {
     </p>
   );
 
-  let styles = {};
-  if (bgImage && bgImage.source_url) {
-    // eslint-disable-next-line no-unused-vars
-    styles = { backgroundImage: `url(${bgImage.source_url})` };
-  }
-
+  /**
+   * Save the selected media library image as the video poster.
+   *
+   * @param {{id: number, url: string}} image Selected attachment.
+   */
   const onUpdateImage = (image) => {
     setAttributes({
       bgImageId: image.id,
@@ -54,6 +47,7 @@ const ImageSelectorEdit = (props) => {
     });
   };
 
+  /** Clear the custom poster and its media library attachment ID. */
   const onRemoveImage = () => {
     setAttributes({
       bgImageId: undefined,
@@ -124,13 +118,11 @@ const ImageSelectorEdit = (props) => {
 /**
  * HOC withSelect is used to retrieve the image from the media library.
  */
-export default compose([
-  withSelect((select, props) => {
+export default withSelect((select, props) => {
     const { getMedia } = select("core");
     const { bgImageId } = props.attributes;
 
     return {
       bgImage: bgImageId ? getMedia(bgImageId) : null,
     };
-  }),
-])(ImageSelectorEdit);
+})(ImageSelectorEdit);

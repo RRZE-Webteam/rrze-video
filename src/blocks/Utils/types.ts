@@ -1,4 +1,4 @@
-// types.ts
+import type { PlayerConfig } from "../../player/types";
 export interface Video {
   alternative_Audio: string;
   alternative_Video_size_large: string;
@@ -35,15 +35,10 @@ export interface Video {
 }
 
 export interface ApiResponse {
+  player?: PlayerConfig;
   video?: Video;
   oembed_api_url?: string;
   oembed_api_error?: string;
   message?: string;
   error?: string;
-}
-
-export interface OEmbedData {
-  oembed_api_error: string;
-  oembed_api_url: string;
-  video: Video;
 }

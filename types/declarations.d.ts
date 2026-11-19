@@ -1,5 +1,3 @@
-declare module "*.svg" {
-    import * as React from "react";
-    const content: React.FunctionComponent<React.SVGProps<SVGSVGElement>>;
-    export default content;
-}
+// Webpack extracts these imports into the corresponding WordPress stylesheet.
+declare module "*.scss";
+declare module "*.css";

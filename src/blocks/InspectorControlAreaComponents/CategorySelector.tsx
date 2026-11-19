@@ -6,7 +6,7 @@ import {
   __experimentalSpacer as Spacer,
   Notice,
 } from '@wordpress/components';
-import { useState, useEffect } from '@wordpress/element'; // eslint-disable-line import/no-unresolved
+import { useState, useEffect } from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
 
 interface Category {
@@ -36,15 +36,31 @@ interface GenreData {
   parent: number;
 }
 
+/**
+ * List the library categories that can supply a random video for this block.
+ *
+ * @param props Saved block attributes and the editor's update callback.
+ * @returns Category options or instructions for adding categories.
+ */
 const CategorySelector: React.FC<CategorySelectorProps> = ({ attributes, setAttributes }) => {
   const [videoCategories, setVideoCategories] = useState<Category[]>([]);
 
-  const handleOnChangeVideoCat = (categoryId: number | null, newValue: string) => {
+  /**
+   * Store the category slug used by the random-video shortcode.
+   *
+   * @param newValue Category slug or an empty string to clear the selection.
+   */
+  const handleOnChangeVideoCat = (newValue: string) => {
     setAttributes({
       rand: newValue,
     });
   };
 
+  /**
+   * Read the distinct genre IDs assigned to videos returned by the library.
+   *
+   * @returns Genre IDs for the category lookup.
+   */
   const retrieveAvailableCategoryId = async (): Promise<number[]> => {
     try {
       const data = await apiFetch({ path: '/wp/v2/rrze-video/' }) as VideoData[];
@@ -52,11 +68,17 @@ const CategorySelector: React.FC<CategorySelectorProps> = ({ attributes, setAttr
       const uniqueGenreIds = Array.from(new Set(genreIds));
       return uniqueGenreIds;
     } catch (error) {
-      console.log(error);
+      console.error(error);
       return [];
     }
   };
 
+  /**
+   * Resolve a WordPress genre ID to the category shown in the selector.
+   *
+   * @param categoryId WordPress genre term ID.
+   * @returns Genre information for the option.
+   */
   const retrieveCategoryInformation = async (categoryId: number): Promise<Category> => {
     try {
       const data = await apiFetch({ path: `/wp/v2/genre/${categoryId}` }) as GenreData;
@@ -67,19 +89,20 @@ const CategorySelector: React.FC<CategorySelectorProps> = ({ attributes, setAttr
         parent: data.parent,
       };
     } catch (error) {
-      console.log(error);
+      console.error(error);
       return {} as Category;
     }
   };
 
   useEffect(() => {
+    /** Load the category details when the inspector opens. */
     const fetchCategories = async () => {
       const categoryIds = await retrieveAvailableCategoryId();
       try {
         const categories = await Promise.all(categoryIds.map(retrieveCategoryInformation));
         setVideoCategories(categories);
       } catch (error) {
-        console.log(error);
+        console.error(error);
       }
     };
     fetchCategories();
@@ -102,13 +125,13 @@ const CategorySelector: React.FC<CategorySelectorProps> = ({ attributes, setAttr
           ]}
           onChange={(value: string) => {
             if (value === '') {
-              handleOnChangeVideoCat(null, '');
+              handleOnChangeVideoCat('');
             } else {
               const selectedCategory = videoCategories.find((cat) => cat.slug === value);
               if (selectedCategory) {
-                handleOnChangeVideoCat(selectedCategory.id, selectedCategory.slug);
+                handleOnChangeVideoCat(selectedCategory.slug);
               } else {
-                handleOnChangeVideoCat(null, '');
+                handleOnChangeVideoCat('');
               }
             }
           }}

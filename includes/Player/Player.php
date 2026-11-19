@@ -62,9 +62,7 @@ class Player
         }
 
         if (!empty($arguments['secureclipid'])) {
-            $content .= $this->processAPIEmbed($arguments, $id);
-            $this->enqueueFrontendStyles(true, [], $id);
-            return $content;
+            return $this->processAPIEmbed($arguments, $id);
         }
 
         if (empty($arguments['url'])) {
@@ -74,7 +72,7 @@ class Player
         if (!empty($arguments['url']) && empty($arguments['secureclipid'])) {
             if ($isoembed = OEmbed::is_oembed_provider($arguments['url'])) {
                 $content .= $this->processOEmbed($isoembed, $arguments, $id);
-                $this->enqueueFrontendStyles(true, [], $id);
+                $this->enqueueFrontendStyles($isoembed === 'fau', [], $id);
             } else if (IFrames::is_iframe_provider($arguments['url'])) {
                 $content .= $this->processIFrame($arguments, $id);
             } else {
@@ -113,6 +111,13 @@ class Player
         }
     }
 
+    /**
+     * Resolve a protected FAU stream for this viewer and render its player.
+     *
+     * @param array $arguments Validated embed settings.
+     * @param int   $id        Unique render ID.
+     * @return string Player or access notice.
+     */
     private function processAPIEmbed($arguments, $id)
     {
         $token = get_option('rrze_video_api_key');
@@ -123,10 +128,9 @@ class Player
             );
         }
 
-        $clipId = $arguments['secureclipid'];
+        $clipId = absint($arguments['secureclipid']);
         $videoData = Providers\FAUAPI::getStreamingURI($clipId);
 
-        // Check if $videoData is null
         if ($videoData === null) {
             return Utils\Error::handleError(
                 '<h2>'.__('Secured Video embed.', 'rrze-video') . '</h2><br>' .
@@ -135,33 +139,23 @@ class Player
             );
         }
 
-        // Now it's safe to access $videoData elements
-        $vtt = $videoData['vtt'];
-        $language = $videoData['language'];
-        $title = $videoData['title'];
-        $desc = $videoData['description'];
-        $poster = $videoData['poster'];
-
-        $streamUrl = '';
-        if (isset($videoData['url'])) {
-            $streamUrl = $videoData['url'];
-        }
-        if (!empty($streamUrl)) {
-            $arguments['url'] = $streamUrl;
-            $arguments['vtt'] = $vtt;
-            $arguments['language'] = $language;
-            $arguments['video']['title'] = $title;
-            $arguments['video']['description'] = $desc;
-            $arguments['poster'] = $poster;
-
-            $this->enqueueFrontendStyles(true, [], $id);
-            return $this->get_player_html('fauApi', $arguments, $id);
-        } else {
+        if (empty($videoData['url'])) {
             return Utils\Error::handleError(
                 __('Error getting the video', 'rrze-video') . '<br>' .
                     __('Video data could not be obtained.', 'rrze-video')
             );
         }
+
+        $arguments['url'] = 'https://www.fau.tv/clip/id/' . $clipId;
+        $arguments['streamUrl'] = $videoData['url'];
+        $arguments['vtt'] = $videoData['vtt'];
+        $arguments['language'] = $videoData['language'];
+        $arguments['video']['title'] = $videoData['title'];
+        $arguments['video']['description'] = $videoData['description'];
+        $arguments['poster'] = $videoData['poster'];
+
+        $this->enqueueFrontendStyles(true, [], $id);
+        return $this->get_player_html('fauApi', $arguments, $id);
     }
 
     /**
@@ -231,7 +225,6 @@ class Player
      */
     private function get_player_html($provider, $data, $id = '')
     {
-        $classname = 'plyr-instance plyr-videonum-' . $id;
         if ($id == '') {
             $id = $this->getRenderID();
         }
@@ -239,11 +232,11 @@ class Player
         $res[] = '<div class="rrze-video rrze-video-container';
 
         if (!empty($data['class'])) {
-            $res[] = ' ' . $data['class'];
+            $res[] = ' ' . esc_attr($data['class']);
         }
 
         if (!empty($data['textAlign'])) {
-            $res[] = ' ' . $data['textAlign'];
+            $res[] = ' ' . esc_attr($data['textAlign']);
         }
         $res[] = '">';
 
@@ -257,15 +250,15 @@ class Player
             if (!empty($data['widgetargs']['after'])) {
                 $aftertag = $data['widgetargs']['after'];
             }
-        } elseif ($data['titletag']) {
+        } elseif (in_array($data['titletag'] ?? '', ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'], true)) {
             $beforetag = '<' . $data['titletag'] . '>';
             $aftertag = '</' . $data['titletag'] . '>';
         }
 
         if (Utils\Utils::evaluateShowValues($data, $id)['showtitle']) {
-            $res[] = $beforetag . $data['video']['title'] . $aftertag;
+            $res[] = $beforetag . esc_html($data['video']['title'] ?? '') . $aftertag;
         } elseif (!empty($data['widgetargs']['title'])) {
-            $res[] = $beforetag . $data['widgetargs']['title'] . $aftertag;
+            $res[] = $beforetag . esc_html($data['widgetargs']['title']) . $aftertag;
         }
 
         if ($provider !== 'fauApi') {
@@ -293,7 +286,7 @@ class Player
         }
 
         if (Utils\Utils::evaluateShowValues($data, $id)['showdesc'] && !empty($data['video']['description'])) {
-            $res[] = '<p class="desc">' . $data['video']['description'] . '</p>';
+            $res[] = '<p class="desc">' . wp_kses_post($data['video']['description']) . '</p>';
         }
 
         if (Utils\Utils::evaluateShowValues($data, $id)['showmeta']) {
@@ -303,10 +296,10 @@ class Player
                 $meta[] = '<dt>' . __('Author', 'rrze-video') . '</dt><dd>';
 
                 if (!empty($data['video']['author_url_0'])) {
-                    $meta[] = '<a href="' . $data['video']['author_url_0'] . '">';
+                    $meta[] = '<a href="' . esc_url($data['video']['author_url_0']) . '">';
                 }
 
-                $meta[] = $data['video']['author_name'];
+                $meta[] = esc_html($data['video']['author_name']);
                 if (!empty($data['video']['author_url_0'])) {
                     $meta[] = '</a>';
                 }
@@ -332,9 +325,9 @@ class Player
             if (!empty($data['video']['provider_name'])) {
                 $meta[] = '<dt>' . __('Provider', 'rrze-video') . '</dt><dd>';
                 if (!empty($data['video']['provider_url'])) {
-                    $meta[] = '<a href="' . $data['video']['provider_url'] . '">';
+                    $meta[] = '<a href="' . esc_url($data['video']['provider_url']) . '">';
                 }
-                $meta[] = $data['video']['provider_name'];
+                $meta[] = esc_html($data['video']['provider_name']);
 
                 if (!empty($data['video']['provider_url'])) {
                     $meta[] = '</a>';
@@ -349,7 +342,7 @@ class Player
             $res[] = '<p class="link">' . __('Source', 'rrze-video') . ': <a href="' . Utils\Utils::evaluateUrl($data, $id) . '">' . Utils\Utils::evaluateUrl($data, $id) . '</a>';
 
             if (!empty($data['video']['provider_videoindex_url'])) {
-                $res[] = '<br>' . __('This video is part of a video collection', 'rrze-video') . ': <a href="' . $data['video']['provider_videoindex_url'] . '">' . $data['video']['provider_videoindex_url'] . '</a>';
+                $res[] = '<br>' . __('This video is part of a video collection', 'rrze-video') . ': <a href="' . esc_url($data['video']['provider_videoindex_url']) . '">' . esc_url($data['video']['provider_videoindex_url']) . '</a>';
             }
             $res[] = '</p>';
         }
@@ -365,7 +358,7 @@ class Player
      * for rendering the video player on the frontend. It uses the WordPress `wp_enqueue_style`
      * and `wp_enqueue_script` functions to load the relevant files.
      *
-     * @param bool   $plyr   Determines whether the Plyr script should be enqueued. Default is true.
+     * @param bool   $plyr   Whether this provider uses the shared FAU player runtime.
      * @param array  $args   An optional array of arguments. Currently unused but can be expanded for future functionality.
      * @param string $id     An optional unique identifier for the render process. If not provided, a default will be fetched using `getRenderID()`.
      *

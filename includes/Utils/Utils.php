@@ -58,76 +58,61 @@ class Utils
     }
 
     /**
-     * Generates the HTML <track> elements for video transcripts.
+     * Normalize the portal's primary and language-specific WebVTT records.
      *
-     * This function processes the provided data to produce the corresponding
-     * <track> elements that represent the video's transcript files. These tracks
-     * are usually used for subtitles or captions in HTML5 video players. The
-     * function supports multiple transcript files for different languages, and
-     * can produce multiple <track> elements.
+     * @param array $video FAU oEmbed fields.
+     * @return array[] Distinct tracks in default playback order.
+     */
+    public static function getSubtitleTracks(array $video): array
+    {
+        $language = strtolower(substr($video['inLanguage'] ?? '', 0, 2));
+        $languages = ['de' => 'Deutsch', 'en' => 'English', 'es' => 'Español'];
+        $fields = ['transcript' => $language, 'transcript_en' => 'en', 'transcript_de' => 'de'];
+        $tracks = [];
+        foreach ($fields as $field => $language) {
+            $url = esc_url_raw($video[$field] ?? '', ['https', 'http']);
+            $path = (string) wp_parse_url($url, PHP_URL_PATH);
+            if (!$url || strtolower(pathinfo($path, PATHINFO_EXTENSION)) !== 'vtt') {
+                continue;
+            }
+            if (isset($tracks[$url])) {
+                if ($tracks[$url]['language'] === 'und' && isset($languages[$language])) {
+                    $tracks[$url]['language'] = $language;
+                    $tracks[$url]['label'] = $languages[$language];
+                }
+                continue;
+            }
+
+            $tracks[$url] = [
+                'src' => $url,
+                'language' => $language ?: 'und',
+                'label' => $languages[$language] ?? ($language ?: __('Subtitles', 'rrze-video')),
+                'default' => empty($tracks),
+            ];
+        }
+
+        return array_values($tracks);
+    }
+
+    /**
+     * Render the legacy HTML representation of FAU subtitle tracks.
      *
-     * @param array $data Array of video data, which may contain one or more transcript files.
-     *
-     * @return string A concatenated string of the generated <track> elements, or an empty string if no valid transcripts are found.
-     * @since 3.4.5
+     * @param array $data Player options containing the oEmbed video record.
+     * @return string Escaped HTML track elements.
      */
     public static function get_fauvideo_transcript_tracks($data)
     {
-        $transcriptKeys = ['transcript', 'transcript_en', 'transcript_de'];
-        $outputTemp = '';
-        $langKeys = [
-            'de' => 'Deutsch',
-            'en' => 'English',
-            'es' => 'Español',
-            'ut' => 'Unknown',
-        ];
-
-        if (empty($data['video'])) {
-            return $outputTemp;
+        $html = '';
+        foreach (self::getSubtitleTracks($data['video'] ?? []) as $track) {
+            $html .= sprintf(
+                '<track src="%s" kind="subtitles" label="%s" srclang="%s"%s data-type="vtt" />',
+                esc_url($track['src']),
+                esc_attr($track['label']),
+                esc_attr($track['language']),
+                $track['default'] ? ' default' : ''
+            );
         }
-
-        foreach ($transcriptKeys as $key) {
-            if (isset($data['video'][$key]) && !empty($data['video'][$key]) && strpos($data['video'][$key], '.vtt')) {
-                $langEvaluate = str_replace('transcript', '', $key); //Extract the language shorthand from the key
-                if ($langEvaluate == '') {
-                    if (isset($data['video']['inLanguage']) && !empty($data['video']['inLanguage'])) {
-                        $langEvaluate = substr($data['video']['inLanguage'], 0, 2);
-                    } else {
-                        $langEvaluate = 'ut';
-                    }
-
-                    $lang = $langEvaluate;
-                } else {
-                    $lang = str_replace('_', '', $langEvaluate);
-                }
-
-                //Get the full language label
-                $labelEvaluate = 'Deutsch';
-                if (isset($langKeys[$lang])) {
-                    $labelEvaluate = $langKeys[$lang];
-                } else {
-                    $lang = 'ut';
-                    $labelEvaluate = $langKeys[$lang];
-                }
-
-                $url = $data['video'][$key];
-
-                if (empty($outputTemp)) {
-                    //Set the first track always as default
-                    $outputTemp .= '<track src="' . $url . '" kind="subtitles" label="' . $labelEvaluate . '" srclang="' . $lang . '" default data-type="vtt" />';
-                } else {
-                    $trackTemp = '<track src="' . $url . '" kind="subtitles" label="' . $labelEvaluate . '" srclang="' . $lang . '" data-type="vtt" />';
-
-                    if (strpos($outputTemp, $url) === false) {
-                        $outputTemp .= $trackTemp;
-                    }
-                }
-            } else {
-                // Helper::debug('RRZE Video: No or invalid transcript file found for key: ' . $key);
-            }
-        }
-
-        return $outputTemp;
+        return $html;
     }
 
     // Helper function to convert duration to ISO 8601 format
@@ -275,7 +260,7 @@ class Utils
     public static function getUrlById(&$arguments)
     {
         $post = get_post($arguments['id']);
-        if ($post && $post->post_type == 'video') {
+        if ($post && $post->post_type === 'video' && $post->post_status === 'publish' && $post->post_password === '') {
             $posterdata = wp_get_attachment_image_src(get_post_thumbnail_id($arguments['id']), 'full');
             if (!empty($posterdata[0])) {
                 $arguments['poster'] = $posterdata[0];
@@ -303,7 +288,8 @@ class Utils
         if ($term) {
             $argumentsTaxonomy = [
                 'post_type'         => 'video',
-                'post_status'       => ['published'],
+                'post_status'       => 'publish',
+                'has_password'      => false,
                 'posts_per_page'    => 1,
                 'orderby'           =>  'rand',
                 'tax_query'         => [

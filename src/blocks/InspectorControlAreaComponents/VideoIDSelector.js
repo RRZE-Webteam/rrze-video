@@ -1,5 +1,6 @@
 //Imports for necessary WordPress libraries
 import { __ } from "@wordpress/i18n";
+import apiFetch from "@wordpress/api-fetch";
 import {
   RadioControl,
   __experimentalDivider as Divider,
@@ -10,14 +11,19 @@ import { useState, useEffect } from "@wordpress/element";
 
 /**
  * Creates the ID Selection for the video library selector inside the InspectorControls
- * @param {*} props 
- * @returns 
+ * @param {Object} props The video block attributes and their setter.
+ * @returns {React.ReactElement} Radio buttons for the video library.
  * @see CustomInspectorControls
  */
 const VideoIDSelector = (props) => {
   const [videoInformation, setVideoInformation] = useState([]);
   const { attributes, setAttributes } = props;
 
+  /**
+   * Select a video from the local library and clear the previous direct URL.
+   *
+   * @param {string} videoID Local post ID or an empty selection.
+   */
   const handleOnChangeVideoCat = (videoID) => {
     setAttributes({
       url: "",
@@ -25,44 +31,25 @@ const VideoIDSelector = (props) => {
     });
   };
 
-  /**
-   * Uses RestAPI to retrieve all available video category IDs
-   * @returns Array of VideoIDs
-   */
-  const retrieveAvailableVideoId = () => {
-    // eslint-disable-next-line no-undef
-    return wp
-      .apiFetch({
-        path: "/wp/v2/rrze-video/",
-      })
-      .then((data) => {
-        let buffer = [];
-        data.forEach((element) => {
-          buffer.push({ id: element.id, title: element.title.rendered });
-        });
-        let flatBuffer = buffer.flat();
-        let uniqueBuffer = [...new Set(flatBuffer)];
-        return uniqueBuffer;
-      })
-      .catch((error) => {
-        console.log(error);
-        return [];
-      });
-  };
-
-  /**
-   * @Example [{id:38858, title:"Video"}]
-   */
   useEffect(() => {
-    retrieveAvailableVideoId().then((videoInformation) => {
-      Promise.all(videoInformation)
-        .then((videoInformation) => {
-          setVideoInformation(videoInformation);
-        })
-        .catch((error) => {
-          console.log(error);
-        });
-    });
+    const request = new AbortController();
+
+    /** Load the available library entries and ignore updates after unmounting. */
+    async function loadVideos() {
+      try {
+        const videos = await apiFetch({ path: "/wp/v2/rrze-video/", signal: request.signal });
+        if (!request.signal.aborted) {
+          setVideoInformation(videos.map((video) => ({ id: video.id, title: video.title.rendered })));
+        }
+      } catch (error) {
+        if (!request.signal.aborted) {
+          console.error(error);
+        }
+      }
+    }
+
+    loadVideos();
+    return () => request.abort();
   }, []);
 
   return (

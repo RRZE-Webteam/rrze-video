@@ -6,7 +6,7 @@ defined('ABSPATH') || exit;
 
 use RRZE\Video\Player\OEmbed;
 use RRZE\Video\Utils;
-use RRZE\Video\Utils\Helper;
+use RRZE\Video\Providers\FAUTV;
 use WP_Error;
 
 class RESTAPI
@@ -28,97 +28,75 @@ class RESTAPI
         });
     }
 
+    /**
+     * Resolve a public video URL for the block editor.
+     *
+     * @param \WP_REST_Request $request Request containing the portal URL.
+     * @return \WP_REST_Response|WP_Error Public preview data or validation error.
+     */
     public function process_url_callback($request)
     {
         $url = $request->get_param('url');
-
-        if ($isoembed = OEmbed::is_oembed_provider($url)) {
-            $oembeddata = OEmbed::get_oembed_data($isoembed, $url);
-
-            if (!empty($oembeddata['error'])) {
-                return rest_ensure_response([
-                    'error' => $oembeddata['error'],
-                    'message' => 'An error occurred while processing the oEmbed data.',
-                ]);
-            } elseif (empty($oembeddata['video'])) {
-                return rest_ensure_response([
-                    'error' => 'no_video_data',
-                    'message' => 'No video data was found.',
-                ]);
-            } else {
-                $arguments['video'] = $oembeddata['video'];
-                $arguments['oembed_api_url'] = $oembeddata['oembed_api_url'] ?? '';
-                $arguments['oembed_api_error'] = $oembeddata['error'] ?? '';
-                return rest_ensure_response($arguments);
-            }
+        if (!is_string($url) || !filter_var($url, FILTER_VALIDATE_URL)) {
+            return new WP_Error('invalid_url', 'Die übermittelte URL ist ungültig.', ['status' => 400]);
         }
 
-        if (empty($url) || !filter_var($url, FILTER_VALIDATE_URL)) {
-            return new WP_Error('invalid_url', 'Die übermittelte URL ist ungültig.', array('status' => 400));
-        }
-
-        $response = [
-            'message' => 'Die URL wurde erfolgreich verarbeitet.',
-            'processed_url' => $url,
-        ];
-
-        return rest_ensure_response($response);
+        return $this->previewResponse($url, 'Die URL wurde erfolgreich verarbeitet.');
     }
 
+    /**
+     * Resolve a published video-library entry by ID or a random genre selection.
+     *
+     * @param \WP_REST_Request $request Request containing id or rand.
+     * @return \WP_REST_Response|WP_Error Public preview data or validation error.
+     */
     public function process_id_callback($request)
     {
-        $id = $request->get_param('rand') ?: $request->get_param('id');
-
-        // Set `rand` only if `rand` was provided.
-        if ($request->get_param('rand')) {
-            $arguments['rand'] = $id;
-        }
-
-        // Set `id` only if `id` was provided.
-        if ($request->get_param('id')) {
-            $arguments['id'] = $id;
-        }
-
+        $arguments = [
+            'id' => absint($request->get_param('id')),
+            'rand' => sanitize_title((string) $request->get_param('rand')),
+        ];
         Utils\Utils::getUrlByIdOrRandom($arguments);
-        $url = $arguments['url'] ?? null;
-
-        // Check if URL is valid
-        if (!$url) {
+        if (empty($arguments['url'])) {
             return new WP_Error('invalid_id', 'Die übermittelte ID ist ungültig.', ['status' => 400]);
         }
 
-        // Check if the URL is from an oEmbed provider
-        if ($isoembed = OEmbed::is_oembed_provider($url)) {
-            $oembeddata = OEmbed::get_oembed_data($isoembed, $url);
+        return $this->previewResponse($arguments['url'], 'Die ID wurde erfolgreich verarbeitet.');
+    }
 
-            // Handle oEmbed data response and errors
-            if (!empty($oembeddata['error'])) {
-                return rest_ensure_response([
-                    'error' => $oembeddata['error'],
-                    'message' => 'An error occurred while processing the oEmbed data.',
-                ]);
-            } elseif (empty($oembeddata['video'])) {
-                return rest_ensure_response([
-                    'error' => 'no_video_data',
-                    'message' => 'No video data was found.',
-                ]);
-            } else {
-                $response = [
-                    'video' => $oembeddata['video'],
-                    'oembed_api_url' => $oembeddata['oembed_api_url'] ?? '',
-                    'oembed_api_error' => $oembeddata['error'] ?? '',
-                ];
-
-                return rest_ensure_response($response);
-            }
+    /**
+     * Return the existing provider response plus the shared player data for FAU previews.
+     *
+     * @param string $url     Resolved public URL.
+     * @param string $message Success message for non-oEmbed sources.
+     * @return \WP_REST_Response Preview data.
+     */
+    private function previewResponse(string $url, string $message)
+    {
+        $provider = OEmbed::is_oembed_provider($url);
+        if (!$provider) {
+            return rest_ensure_response(['message' => $message, 'processed_url' => $url]);
         }
 
-        // Return a successful response if the URL is not from an oEmbed provider
-        $response = [
-            'message' => 'Die ID wurde erfolgreich verarbeitet.',
-            'processed_url' => $url,
-        ];
+        $data = OEmbed::get_oembed_data($provider, $url);
+        if (!empty($data['error'])) {
+            return rest_ensure_response([
+                'error' => $data['error'],
+                'message' => 'An error occurred while processing the oEmbed data.',
+            ]);
+        }
+        if (empty($data['video'])) {
+            return rest_ensure_response(['error' => 'no_video_data', 'message' => 'No video data was found.']);
+        }
 
+        $response = [
+            'video' => $data['video'],
+            'oembed_api_url' => $data['oembed_api_url'] ?? '',
+            'oembed_api_error' => $data['error'] ?? '',
+        ];
+        if ($provider === 'fau') {
+            $response['player'] = FAUTV::playerConfig($data['video']);
+        }
         return rest_ensure_response($response);
     }
 }

@@ -10,7 +10,7 @@ GitHub-Repo: https://github.com/RRZE-Webteam/rrze-video
 ## Autor 
 RRZE-Webteam , http://www.rrze.fau.de
 
-## Copryright
+## Copyright
 
 GNU General Public License (GPL) Version 3
 
@@ -18,14 +18,12 @@ GNU General Public License (GPL) Version 3
 ## Zweck 
 
 Mit dem RRZE-Video-Plugin kann man sowohl Videos aus dem FAU Videoportal, YouTube und Vimeo in eine Wordpress Website einbinden.
-Die Videos können als Shortcode sowie als Widget eingebunden werden.
+Videos lassen sich als Block, Shortcode und Widget einbinden. Das Plugin benötigt WordPress ab 6.6 und PHP ab 7.4.
 
 
 ## Credits
 
-Als Player wird Plyr.io verwendet: 
-* Homepage https://plyr.io/
-* GitHub: https://github.com/sampotts/plyr
+FAU-Videos und Audio verwenden lokal mitgelieferte Web Components von [Video.js 10](https://videojs.org/). Der Editor verwendet dieselbe Wiedergabe wie das Frontend. YouTube, Vimeo, ARD und BR verwenden ihre jeweiligen Einbettungen.
 
 ## Dokumentation
 
@@ -73,6 +71,12 @@ Folgender Parameter ist optional und beeinflussen die Ausgabe zusätzlicher Date
    - info
         Anzeige von link, desc und meta.
 
+
+Für FAU-Medien begrenzen `clipstart` und `clipend` die Wiedergabe auf einen Ausschnitt in Quellsekunden. Mit `loop="1"` wird der Ausschnitt wiederholt. Ein fehlendes Clipende oder der Wert 0 steht für das Medienende.
+
+```
+[fauvideo url="https://www.fau.tv/clip/id/65085" clipstart="10" clipend="20" loop="1"]
+```
 
 ## Unterstützte Video-Provider
 

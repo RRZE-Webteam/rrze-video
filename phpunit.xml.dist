@@ -1,10 +1,11 @@
 <?xml version="1.0"?>
-<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" bootstrap="tests/bootstrap.php" backupGlobals="false" colors="true" xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/10.1/phpunit.xsd" cacheDirectory=".phpunit.cache">
-  <testsuites>
-    <testsuite name="testing">
-      <directory prefix="test-" suffix=".php">./tests/</directory>
-      <directory prefix="Test" suffix=".php">./tests/</directory>
-      <exclude>./tests/test-sample.php</exclude>
-    </testsuite>
-  </testsuites>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/9.6/phpunit.xsd"
+         bootstrap="tests/bootstrap.php"
+         colors="true">
+    <testsuites>
+        <testsuite name="WordPress integration">
+            <directory prefix="Test" suffix=".php">tests</directory>
+        </testsuite>
+    </testsuites>
 </phpunit>

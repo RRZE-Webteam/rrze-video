@@ -23,8 +23,8 @@ type SaveProps = {
 
 /**
  * Checks the heading level and returns the corresponding icon
- * @param {*} titletag
- * @returns
+ * @param titletag Saved HTML heading tag.
+ * @returns The matching toolbar icon.
  */
 const checkHeadingLevelIcon = (titletag: string) => {
   switch (titletag) {
@@ -45,18 +45,22 @@ const checkHeadingLevelIcon = (titletag: string) => {
 
 /**
  * Creates a Selector for hstart inside the Blockeditor
- * @param {*} props
+ * @param props Block attributes and the callback that stores a new heading.
  * @returns JSX element
  */
 const HeadingSelector = ({ attributes, setAttributes }: SaveProps) => {
-  const handleToggleHeadingGroup = (newValue: string) => {
+  /** Store a heading chosen from this control. */
+  const handleToggleHeadingGroup = (newValue: string | number | undefined) => {
+    if (typeof newValue !== "string") {
+      return;
+    }
     setAttributes({ titletag: newValue });
   };
 
   return (
     <ToolbarDropdownMenu
       icon={checkHeadingLevelIcon(attributes.titletag)}
-      label="Select heading level"
+      label={__("Heading level", "rrze-video")}
       controls={[
         {
           title: "H2",
@@ -90,11 +94,15 @@ const HeadingSelector = ({ attributes, setAttributes }: SaveProps) => {
 
 /**
  * Creates a Dropdown HeadingSelector for hstart inside the BlockControls
- * @param {*} props
+ * @param props Block attributes and the callback that stores a new heading.
  * @returns JSX element
  */
 const HeadingSelectorInspector = ({ attributes, setAttributes }: SaveProps) => {
-  const handleToggleHeadingGroup = (newValue: string) => {
+  /** Store a heading chosen from this control. */
+  const handleToggleHeadingGroup = (newValue: string | number | undefined) => {
+    if (typeof newValue !== "string") {
+      return;
+    }
     setAttributes({ titletag: newValue });
   };
 

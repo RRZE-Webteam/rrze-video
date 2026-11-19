@@ -2,8 +2,10 @@
 /*
 Plugin Name:    RRZE Video
 Plugin URI:     https://github.com/RRZE-Webteam/rrze-video
-Description:    Embedding videos via a shortcode or widget based on the Plyr video player.
-Version:        5.0.18
+Description:    Embed FAU video and audio with Video.js using a block, shortcode or widget.
+Version:        6.0.0
+Requires at least: 6.6
+Requires PHP:   7.4
 Author:         RRZE-Webteam
 Author URI:     http://blogs.fau.de/webworking/
 License:        GNU General Public License Version 3
@@ -20,7 +22,7 @@ use RRZE\Video\Utils\Plugin;
 use RRZE\Video\UI\Gutenberg;
 
 const RRZE_PHP_VERSION = '7.4';
-const RRZE_WP_VERSION = '6.0';
+const RRZE_WP_VERSION = '6.6';
 const RRZE_CAPABILITY_MODEL_VERSION = '2';
 
 /**
@@ -63,7 +65,6 @@ register_activation_hook(__FILE__, __NAMESPACE__ . '\activation');
 register_deactivation_hook(__FILE__, __NAMESPACE__ . '\deactivation');
 add_action('init', fn() => load_plugin_textdomain('rrze-video', false, dirname(plugin_basename(__FILE__)) . '/languages'), 1);
 add_action('init', __NAMESPACE__ . '\maybeRemoveLegacyCapabilities', 5);
-add_action('init', __NAMESPACE__ . '\create_block_rrze_video_block_init', 10);
 add_action('plugins_loaded', __NAMESPACE__ . '\loaded');
 
 /**
@@ -224,6 +225,7 @@ function loaded(): void
         });
         return;
     }
+    add_action('init', __NAMESPACE__ . '\create_block_rrze_video_block_init');
     new Main;
 
 }
