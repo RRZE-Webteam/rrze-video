@@ -1,0 +1,12 @@
+{
+  "name": "videojs-clip-prototype",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@videojs/html": "10.10.0",
+    "@videojs/hlsjs-video": "10.10.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

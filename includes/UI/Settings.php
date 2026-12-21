@@ -18,7 +18,7 @@ class Settings
         add_submenu_page(
             'options-general.php',
             __('Video Settings', 'rrze-video'),
-            __('RRZE Video Settings', 'rrze-video'),
+            __('RRZE Video', 'rrze-video'),
             'manage_options',
             'rrze-video',
             [$this, 'renderSettingsPage']
@@ -33,7 +33,7 @@ class Settings
             <p class="about-text"><?php _e("Settings options for the RRZE Video plugin.", "rrze-video"); ?></p>
 
             <hr />
-            
+
             <!-- Form to enter the API token -->
             <form action="options.php" method="post">
                 <?php
@@ -42,7 +42,7 @@ class Settings
                 submit_button();
                 ?>
             </form>
-            
+
         </div>
         <?php
     }
@@ -96,7 +96,7 @@ class Settings
     public function apiTokenFieldCallback()
     {
         $token = get_option('rrze_video_api_key');
-        $displayValue = !empty($token) ? str_repeat('*', 48) : ''; 
+        $displayValue = !empty($token) ? str_repeat('*', 48) : '';
         echo "<input type='text' name='rrze_video_api_key' value='" . esc_attr($displayValue) . "' />";
     }
 

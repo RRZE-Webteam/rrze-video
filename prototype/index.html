@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Video.js 10 – Clip-Prototyp</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            max-width: 900px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        h2 { margin-top: 2rem; }
+
+        /* Aspect Ratio auf dem Skin, wie die CLAUDE.md es vorgibt */
+        video-skin {
+            aspect-ratio: 16 / 9;
+        }
+
+        /* Status-Anzeige für Debugging */
+        #status {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #f5f5f5;
+            font-family: monospace;
+            font-size: 0.875rem;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Video.js 10 – Prototyp</h1>
+
+<h2>Stufe 1: Normales Video</h2>
+
+<video-player content-title="Testvideo" poster="">
+    <video-skin>
+        <!-- Hier eine echte FAU.tv-URL einsetzen -->
+        <video
+                src="https://cdn.video.uni-erlangen.de/symlinks/fc4de832-f10f-486b-900f-4733b28c50ef.mp4"
+                playsinline
+                crossorigin
+        ></video>
+    </video-skin>
+</video-player>
+
+<div id="status">Warte auf Player…</div>
+
+
+<h2>Stufe 2: Video mit Clip (30s–90s)</h2>
+
+<video-player content-title="Clip-Test" poster="">
+    <video-skin style="aspect-ratio: 16 / 9">
+        <rrze-clipped-video
+                src="https://cdn.video.uni-erlangen.de/symlinks/fc4de832-f10f-486b-900f-4733b28c50ef.mp4"
+                playsinline
+                crossorigin
+                clip-start="30"
+                clip-end="90"
+        ></rrze-clipped-video>
+    </video-skin>
+</video-player>
+
+<div id="clip-status">Warte auf Clip-Player…</div>
+
+
+<!--
+  Import Map: Damit der Browser die bare imports aus main.js auflösen kann,
+  ohne Webpack oder Vite. Die Pfade zeigen in node_modules.
+-->
+<script type="importmap">
+    {
+      "imports": {
+        "@videojs/html/video/player":
+  "./node_modules/@videojs/html/video/player.js",
+        "@videojs/html/video/skin": "./node_modules/@videojs/html/video/skin.js",
+        "@videojs/html/video/skin.css":
+  "./node_modules/@videojs/html/video/skin.css"
+      }
+    }
+</script>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
