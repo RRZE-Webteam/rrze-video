@@ -30,9 +30,11 @@ class Main
         // Enqueue scripts.
         add_action('wp_enqueue_scripts', [$this, 'registerFrontendStyles']);
         add_action('admin_enqueue_scripts', [$this, 'adminEnqueueScripts']);
+        add_filter('script_loader_tag', [$this, 'addModuleType'], 10, 3);
 
         // Register the Custom RRZE Category, if it is not set by another plugin
         add_filter('block_categories_all', [$this, 'my_custom_block_category'], 10, 2);
+
     }
 
     /**
@@ -54,6 +56,7 @@ class Main
             [],
             plugin()->getVersion()
         );
+
         wp_register_script(
             'rrze-video-front-js',
             plugins_url('build/front.js', plugin()->getBasename()),
@@ -61,6 +64,25 @@ class Main
             plugin()->getVersion(),
             true
         );
+    }
+
+    /**
+     * Add type="module" to the frontend script tag.
+     *
+     * Video.js 10 Web Components require ES module loading.
+     *
+     * @param string $tag    The script tag HTML.
+     * @param string $handle The script handle.
+     * @param string $src    The script source URL.
+     * @return string Modified script tag.
+     */
+    public function addModuleType($tag, $handle, $src)
+    {
+        if ($handle !== 'rrze-video-front-js') {
+            return $tag;
+        }
+
+        return str_replace(' src=', ' type="module" src=', $tag);
     }
 
     public function adminEnqueueScripts()
@@ -99,4 +121,5 @@ class Main
 
         return $categories;
     }
+
 }

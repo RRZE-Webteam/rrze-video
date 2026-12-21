@@ -58,63 +58,78 @@ class FAUTV
      */
     public static function generate_fau_html($data, $id)
     {
-        $has_clip  = ($data['clipstart'] !== 0 || $data['clipend'] !== 0);
-        $clipstart = $data['clipstart'] !== 0 ? 'clip-start-time="' . $data['clipstart'] . '" data-clip-start="' . $data['clipstart'] . '"' : '';
-        $clipend   = $data['clipend']   !== 0 ? 'clip-end-time="' . $data['clipend'] . '" data-clip-end="' . $data['clipend'] . '"' : '';
+        $has_clip = ($data['clipstart'] !== 0 || $data['clipend'] !== 0);
+
         $loop_attr = ($data['loop'] == 1 && !$has_clip) ? 'loop' : '';
-        $poster    = Utils\Utils::evaluatePoster($data, $id);
+        $poster = Utils\Utils::evaluatePoster($data, $id);
 
         $res = [];
 
         if (isset($data['video']['type']) && $data['video']['type'] == 'audio' && isset($data['video']['file'])) {
-            $classname = 'plyr-instance plyr-videonum-' . $id;
-            $res[] = '<media-player title="' . $data['video']['title'] . '" src="' . $data['video']['file'] . '" load="play" poster-load="eager" view-type="audio">';
-            $res[] = '<media-audio-layout>';
-            $res[] = '<media-provider>';
-            $res[] = '</media-provider>';
-            $res[] = '<media-captions class="vds-captions">';
-            $res[] = '</media-captions>';
-            $res[] = '</media-audio-layout>';
-            $res[] = '</media-player>';
+            $res[] = '<audio-player content-title="' . esc_attr($data['video']['title']) .
+                '">';
+            $res[] = '<audio-skin>';
+            $res[] = '<audio src="' . esc_url($data['video']['file']) . '" crossorigin></audio>';
+            $res[] = '</audio-skin>';
+            $res[] = '</audio-player>';
         } else {
             $res[] = '<div itemscope itemtype="http://schema.org/VideoObject" class="rrze-video rrze-video-container-' . $id . '">';
             $res[] = '<div class="video-meta">';
             $res[] = StructuredMeta::get_html_structuredmeta($data);
             $res[] = '</div>';
 
-            $res[] = '<media-player title="' . $data['video']['title'] . '" ' . $clipstart . $clipend . ' load="play" poster-load="eager" ' . $loop_attr . ' id="' . $id . '" crossorigin playsinline class="' . Utils\Utils::get_aspectratio_class($data) . '">';
+            $res[] = '<video-player content-title="' .
+                esc_attr($data['video']['title']) . '" poster="' . esc_url($poster) . '">';
+            $res[] = '<video-skin class="' .
+                esc_attr(Utils\Utils::get_aspectratio_class($data)) . '">';
 
-            $res[] = '<media-provider>';
+            // Media element: <rrze-clipped-video> for clips, <video> otherwise
+            $media_attrs = 'playsinline crossorigin';
+            if ($loop_attr) {
+                $media_attrs .= ' loop';
+            }
 
-            // Add the primary video source
-            $res[] = '<source itemprop="contentUrl" src="' . htmlspecialchars($data['video']['file'], ENT_QUOTES, 'UTF-8') . '" type="video/mp4" data-width="1920" data-height="1100">';
+            if ($has_clip) {
+                $clip_attrs = '';
+                if ($data['clipstart'] !== 0) {
+                    $clip_attrs .= ' clip-start="' . (int)$data['clipstart'] . '"';
+                }
+                if ($data['clipend'] !== 0) {
+                    $clip_attrs .= ' clip-end="' . (int)$data['clipend'] . '"';
+                }
+                $res[] = '<rrze-clipped-video ' . $media_attrs . $clip_attrs . '>';
+            } else {
+                $res[] = '<video ' . $media_attrs . '>';
+            }
 
-            // Add additional quality sources if they exist
+            // Primary video source
+            $res[] = '<source itemprop="contentUrl" src="' .
+                esc_url($data['video']['file']) . '" type="video/mp4">';
+
+            // Additional quality sources
             if (!empty($data['video']['alternative_Video_size_large_url'])) {
-                $res[] = '<source itemprop="contentUrl" src="' . htmlspecialchars($data['video']['alternative_Video_size_large_url'], ENT_QUOTES, 'UTF-8') . '" type="video/mp4" data-width="' . htmlspecialchars($data['video']['alternative_Video_size_large_width'], ENT_QUOTES, 'UTF-8') . '" data-height="' . htmlspecialchars($data['video']['alternative_Video_size_large_height'], ENT_QUOTES, 'UTF-8') . '">';
+                $res[] = '<source itemprop="contentUrl" src="' .
+                    esc_url($data['video']['alternative_Video_size_large_url']) . '" type="video/mp4">';
             }
-
             if (!empty($data['video']['alternative_Video_size_small_url'])) {
-                $res[] = '<source itemprop="contentUrl" src="' . htmlspecialchars($data['video']['alternative_Video_size_small_url'], ENT_QUOTES, 'UTF-8') . '" type="video/mp4" data-width="' . htmlspecialchars($data['video']['alternative_Video_size_small_width'], ENT_QUOTES, 'UTF-8') . '" data-height="' . htmlspecialchars($data['video']['alternative_Video_size_small_height'], ENT_QUOTES, 'UTF-8') . '">';
+                $res[] = '<source itemprop="contentUrl" src="' .
+                    esc_url($data['video']['alternative_Video_size_small_url']) . '" type="video/mp4">';
             }
 
-            // Transcript and other video elements
+            // Transcript tracks
             if (!empty($data['video']['transcript'])) {
-                $transcriptHtml = Utils\Utils::get_fauvideo_transcript_tracks($data);
-                $res[] = $transcriptHtml;
+                $res[] = Utils\Utils::get_fauvideo_transcript_tracks($data);
             }
 
-            // Poster image inside the media player
-            $res[] = '<media-poster itemprop="image" class="vds-poster" src="' . htmlspecialchars($poster, ENT_QUOTES, 'UTF-8') . '" alt="' . htmlspecialchars($data['video']['title'], ENT_QUOTES, 'UTF-8') . '">';
-            $res[] = '</media-poster>';
+            // Close media element
+            if ($has_clip) {
+                $res[] = '</rrze-clipped-video>';
+            } else {
+                $res[] = '</video>';
+            }
 
-            // Close other media-player elements
-            $res[] = '</media-provider>';
-            $res[] = '<media-audio-layout>';
-            $res[] = '</media-audio-layout>';
-            $res[] = '<media-video-layout>';
-            $res[] = '</media-video-layout>';
-            $res[] = '</media-player>';
+            $res[] = '</video-skin>';
+            $res[] = '</video-player>';
             $res[] = '</div>';
         }
 
@@ -124,53 +139,52 @@ class FAUTV
 
     /**
      * Generates HTML for FAU video or audio players based on the provided data.
-     *
-     * This function dynamically creates either an audio or video player's HTML.
-     * It checks the type of media ('audio' or 'video') from the provided `$data` and structures
-     * the HTML accordingly. The function also handles various video properties like poster images,
-     * multiple video sources, and transcripts. If the video or audio is not supported by the browser,
-     * a fallback message is provided.
-     *
-     * @param array $data Contains information required for generating the HTML, which can include:
-     *      - 'video': {
-     *            'type': 'audio'|'video',
-     *            'file': 'URL of the media',
-     *            'width': 'Width of the video',
-     *            'height': 'Height of the video',
-     *            'title': 'Title of the media',
-     *            ... (other video-related keys)
-     *        }
-     *      - 'url': 'Direct URL of the video or audio',
-     *      - 'inLanguage' or 'language': 'Language of the media, e.g., "en-US"',
-     *      ... (other potential keys)
-     *
-     * @param int|string $id Unique identifier for the media data. Used for creating specific class names and HTML attributes.
-     *
-     * @return string Returns the generated HTML for the FAU video or audio player.
-     */
+         *
+         * This function dynamically creates either an audio or video player's HTML.
+         * It checks the type of media ('audio' or 'video') from the provided `$data` and structures
+         * the HTML accordingly. The function also handles various video properties like poster images,
+         * multiple video sources, and transcripts. If the video or audio is not supported by the browser,
+         * a fallback message is provided.
+         *
+         * @param array $data Contains information required for generating the HTML, which can include:
+         *      - 'video': {
+         *            'type': 'audio'|'video',
+         *            'file': 'URL of the media',
+         *            'width': 'Width of the video',
+         *            'height': 'Height of the video',
+         *            'title': 'Title of the media',
+         *            ... (other video-related keys)
+         *        }
+         *      - 'url': 'Direct URL of the video or audio',
+         *      - 'inLanguage' or 'language': 'Language of the media, e.g., "en-US"',
+         *      ... (other potential keys)
+         *
+         * @param int|string $id Unique identifier for the media data. Used for creating specific class names and HTML attributes.
+         *
+         * @return string Returns the generated HTML for the FAU video or audio player.
+         */
     public static function generate_fauApi_html($data, $id)
     {
         $poster = Utils\Utils::evaluatePoster($data, $id);
-        $classname = 'plyr-instance plyr-videonum-' . $id . ' ' . Utils\Utils::get_aspectratio_class($data);
-        $mime_type = 'application/vnd.apple.mpegurl';
+        $aspect_class = Utils\Utils::get_aspectratio_class($data);
         $res = [];
 
-        $res[] = '<div class="rrze-video rrze-video-container-' . $id . ' ' . $classname . '">';
-        $res[] = '<media-player load="visible" poster-load="visible" id="' . $id . '" title="' . $data['video']['title'] . '" crossorigin playsinline>';
-        $res[] = '<media-provider>';
-        $res[] = '<source itemprop="contentUrl" src="' . $data['url'] . '" type="' . $mime_type . '">';
-        $res[] = '<media-poster  class="vds-poster" src="' . $poster . '" alt="' . $data['video']['title'] . '">';
-        $res[] = '</media-poster>';
+        $res[] = '<div class="rrze-video rrze-video-container-' . $id . '">';
+        $res[] = '<video-player content-title="' . esc_attr($data['video']['title']) .
+            '" poster="' . esc_url($poster) . '">';
+        $res[] = '<video-skin class="' . esc_attr($aspect_class) . '">';
+        $res[] = '<hlsjs-video src="' . esc_url($data['url']) . '" crossorigin playsinline>';
+
         if (!empty($data['vtt'])) {
-            $res[] = '<track kind="captions" src="' . $data['vtt'] . '" srclang="' . $data['language'] . '" label="' . __("Untertitel") . '" default>';
+            $res[] = '<track kind="captions" src="' . esc_url($data['vtt']) . '" srclang="' . esc_attr($data['language']) . '" label="' .
+                esc_attr(__('Subtitles', 'rrze-video')) . '" default>';
         }
-        $res[] = '</media-provider>';
-        $res[] = '<media-audio-layout>';
-        $res[] = '</media-audio-layout>';
-        $res[] = '<media-video-layout>';
-        $res[] = '</media-video-layout>';
-        $res[] = '</media-player>';
+
+        $res[] = '</hlsjs-video>';
+        $res[] = '</video-skin>';
+        $res[] = '</video-player>';
         $res[] = '</div>';
+
         return implode("\n", $res);
     }
 }
