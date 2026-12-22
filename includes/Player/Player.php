@@ -231,7 +231,6 @@ class Player
      */
     private function get_player_html($provider, $data, $id = '')
     {
-        $classname = 'plyr-instance plyr-videonum-' . $id;
         if ($id == '') {
             $id = $this->getRenderID();
         }

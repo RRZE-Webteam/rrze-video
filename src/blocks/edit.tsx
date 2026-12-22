@@ -22,7 +22,6 @@ import {
 // Imports for custom components
 import {type ChapterMarker} from "./CustomComponents/ChapterMarkerCreator";
 import ChapterMarkerCreator from "./CustomComponents/ChapterMarkerCreator";
-import {RRZEVidstackPlayer} from "./CustomComponents/Vidstack";
 import {HeadingSelector} from "./CustomComponents/HeadingSelector";
 // @ts-ignore
 import CustomInspectorControls from "./InspectorControlAreaComponents/CustomInspectorControls";
@@ -40,6 +39,8 @@ import {Video, ApiResponse, OEmbedData} from "./Utils/types";
 import {sendUrlToApi} from "./Utils/apiService";
 
 // Import the Editor Styles for the block editor
+import "@videojs/html/video/skin.css";
+import "@videojs/html/audio/skin.css";
 import "./editor.scss";
 import "./player.scss";
 
@@ -422,18 +423,10 @@ export default function Edit(props: EditProps): JSX.Element {
             ) : (
               <>
                 {(url && isFauVideoUrl(url)) || providerName === "FAU" ? (
-                  <RRZEVidstackPlayer
-                    title={title}
-                    mediaurl={mediaurl}
-                    aspectratio={aspectratio}
-                    poster={attributes.poster}
-                    clipend={attributes.clipend}
-                    clipstart={attributes.clipstart}
-                    loop={attributes.loop}
-                    onTimeUpdate={onTimeUpdate}
-                    markers={markers}
-                    viewType={attributes.viewType}
-                  />
+                  <div style={{padding: '2rem', background: '#f0f0f0', textAlign: 'center'}}>
+                    <p>{__("Video-Vorschau wird nach Abschluss der Migration verfügbar sein.", "rrze-video")}</p>
+                    <p><code>{mediaurl}</code></p>
+                  </div>
                 ) : (url && isYouTubeUrl(url)) || providerName === "YouTube" ? (
                   <div className={"rrze-video youtube-error-513 " + "ar-" + attributes.aspectratio.replace("/", "-") + " " + attributes.textAlign.toLowerCase()}>
                     <p>{__("YouTube Videos cannot be previewed inside the BlockEditor. Use the Site Preview instead to preview the Video instead.", "rrze-video")}</p>

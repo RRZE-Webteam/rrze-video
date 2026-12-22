@@ -9,6 +9,8 @@ import '@videojs/html/media/hlsjs-video';
 import './clipped-video';
 
 // Styles
+import '@videojs/html/video/skin.css';
+import '@videojs/html/audio/skin.css';
 import './styles.scss';
 
 interface ChapterMarker {

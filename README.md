@@ -2,12 +2,12 @@
 
 Plugin zum Embedding von Videos auf FAU-Websites
 
-## Download 
+## Download
 
 GitHub-Repo: https://github.com/RRZE-Webteam/rrze-video
 
 
-## Autor 
+## Autor
 RRZE-Webteam , http://www.rrze.fau.de
 
 ## Copryright
@@ -15,7 +15,7 @@ RRZE-Webteam , http://www.rrze.fau.de
 GNU General Public License (GPL) Version 3
 
 
-## Zweck 
+## Zweck
 
 Mit dem RRZE-Video-Plugin kann man sowohl Videos aus dem FAU Videoportal, YouTube und Vimeo in eine Wordpress Website einbinden.
 Die Videos können als Shortcode sowie als Widget eingebunden werden.
@@ -23,18 +23,18 @@ Die Videos können als Shortcode sowie als Widget eingebunden werden.
 
 ## Credits
 
-Als Player wird Plyr.io verwendet: 
-* Homepage https://plyr.io/
-* GitHub: https://github.com/sampotts/plyr
+Als Player wird Video.js 10 verwendet:
+* Homepage https://videojs.org/
+* GitHub: https://github.com/videojs/video.js
 
 ## Dokumentation
 
-Eine vollständige Dokumentation mit vielen Anwendungsbeispielen findet sich auf der Seite: 
+Eine vollständige Dokumentation mit vielen Anwendungsbeispielen findet sich auf der Seite:
 https://www.wordpress.rrze.fau.de/plugins/fau-und-rrze-plugins/rrze-video
 
 ## Shortcode
 
-Der Shortcode 
+Der Shortcode
 
 ```
 [fauvideo]
@@ -42,7 +42,7 @@ Der Shortcode
 
 wird verwendet um Videos in Inhaltsbereichen  anzuzeigen.
 
-### Parameter 
+### Parameter
 
 Der Shortcode verfügt über folgende Parameter:
 
@@ -50,12 +50,12 @@ Einer der folgenden Parameter ist zwingend anzugeben:
 
 * url=""
     Angabe einer URL zu dem Video bei einem unterstützten Videoprovider.
-   
+
 * id=""
-    Angabe einer Id eines Eintrags in der Videothek. Die Videothek kann genutzt 
-    werden um die URLs zu Videos zu speichern und in Kategorien zu gruppieren. 
+    Angabe einer Id eines Eintrags in der Videothek. Die Videothek kann genutzt
+    werden um die URLs zu Videos zu speichern und in Kategorien zu gruppieren.
 * rand=""
-    Angabe der Kategorieslug von Einträgen in der Videothek. Wenn in der Kategorie 
+    Angabe der Kategorieslug von Einträgen in der Videothek. Wenn in der Kategorie
     mehrere Videos enthalten sind, wird per Zufall ein Video aus dieser genommen.
 
 Folgender Parameter ist optional und beeinflussen die Ausgabe zusätzlicher Daten:
