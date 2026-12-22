@@ -1,11 +1,15 @@
-import HLS from 'hls.js';
+// Video.js 10 Web Components
+import '@videojs/html/video/player';
+import '@videojs/html/video/skin';
+import '@videojs/html/audio/player';
+import '@videojs/html/audio/skin';
+import '@videojs/html/media/hlsjs-video';
+
+// Custom clip element
+import './clipped-video';
+
+// Styles
 import './styles.scss';
-import { isHLSProvider, VTTContent } from 'vidstack';
-import 'vidstack/player/styles/default/theme.css';
-import 'vidstack/player/styles/default/layouts/video.css';
-import 'vidstack/player';
-import 'vidstack/player/layouts';
-import 'vidstack/player/ui';
 
 interface ChapterMarker {
   startTime: number;
@@ -21,6 +25,10 @@ interface RRZEVideoWindow extends Window {
   rrzeVideoData?: Record<string, ChapterMarkerData>;
 }
 
+/**
+ * Parse chapter markers from a container's data attribute
+ * or the legacy window.rrzeVideoData object.
+ */
 const parseChapterMarkers = (
   container: HTMLElement | null
 ): ChapterMarker[] => {
@@ -47,103 +55,80 @@ const parseChapterMarkers = (
     : [];
 };
 
-const initializePlayers = () => {
-  const players = document.querySelectorAll('media-player');
-
-  if (!players.length) {
-    return;
-  }
-
-  players.forEach((player) => {
-    if (player.dataset.rrzeVideoInitialized === "true") {
-      return;
-    }
-
-    player.dataset.rrzeVideoInitialized = "true";
-
-    const container = player.closest<HTMLElement>(
-      ".rrze-video-container[data-video-id]",
+/**
+ * Format seconds as a WebVTT timestamp (HH:MM:SS.mmm).
+ */
+function formatVTTTime(seconds: number): string {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = Math.floor(seconds % 60);
+    const ms = Math.floor((seconds % 1) * 1000);
+    return (
+        String(h).padStart(2, '0') + ':' +
+        String(m).padStart(2, '0') + ':' +
+        String(s).padStart(2, '0') + '.' +
+        String(ms).padStart(3, '0')
     );
-    const chapterMarkers = parseChapterMarkers(container);
+}
 
-    if (chapterMarkers.length > 0) {
-      // Format chapter markers into the VTTContent structure.
-      const content: VTTContent = {
-        cues: chapterMarkers.map((marker) => ({
-          startTime: marker.startTime,
-          endTime: marker.endTime,
-          text: marker.text,
-        })),
-      };
-
-      // Add JSON chapter markers to the media player using the Track API.
-      player.textTracks.add({
-        type: "json",
-        kind: "chapters",
-        language: "en-US",
-        default: true,
-        content,
-      });
+/**
+ * Convert chapter markers to a WebVTT string.
+ */
+function markersToWebVTT(markers: ChapterMarker[]): string {
+    let vtt = 'WEBVTT\n\n';
+    for (const marker of markers) {
+        vtt +=
+            formatVTTTime(marker.startTime) + ' --> ' +
+            formatVTTTime(marker.endTime) + '\n' +
+            marker.text + '\n\n';
     }
+    return vtt;
+}
 
-    // Add support for HLS playback.
-    player.addEventListener("provider-change", (event: CustomEvent) => {
-      const provider = event.detail;
-      if (isHLSProvider(provider)) {
-        provider.library = HLS;
-      }
+/**
+ * Find containers with chapter markers and add them
+ * as WebVTT <track> elements to the media element.
+ */
+const initializeChapterMarkers = () => {
+    const containers = document.querySelectorAll<HTMLElement>(
+        '.rrze-video-container[data-video-id]'
+    );
+
+    containers.forEach(function (container) {
+        if (container.dataset.rrzeChaptersInitialized === 'true') {
+            return;
+        }
+
+        const markers = parseChapterMarkers(container);
+        if (markers.length === 0) {
+            return;
+        }
+
+        const media = container.querySelector('video, rrze-clipped-video');
+        if (!media) {
+            return;
+        }
+
+        container.dataset.rrzeChaptersInitialized = 'true';
+
+        const vtt = markersToWebVTT(markers);
+        const blob = new Blob([vtt], { type: 'text/vtt' });
+        const url = URL.createObjectURL(blob);
+
+        const track = document.createElement('track');
+        track.kind = 'chapters';
+        track.default = true;
+        track.src = url;
+
+        media.appendChild(track);
     });
-    // Reset to clip start after clip ends to allow replay
-    const clipStartAttr = player.getAttribute("data-clip-start");
-    const clipEndAttr = player.getAttribute("data-clip-end");
-
-    if (clipStartAttr && clipEndAttr) {
-      const clipStart = parseFloat(clipStartAttr);
-      const clipEnd = parseFloat(clipEndAttr);
-      const clipDuration = clipEnd - clipStart;
-
-      if (
-        !Number.isNaN(clipStart) &&
-        !Number.isNaN(clipEnd) &&
-        clipEnd > clipStart
-      ) {
-        let clipFinished = false;
-
-        player.addEventListener("timeupdate", () => {
-          const media = player as any;
-          const currentTime = media.currentTime ?? 0;
-
-          if (!clipFinished && currentTime >= clipDuration - 0.05) {
-            clipFinished = true;
-            media.pause();
-            media.currentTime = 0;
-          }
-        });
-
-        player.addEventListener("play", () => {
-          const media = player as any;
-
-          if (clipFinished || media.currentTime >= clipDuration - 0.05) {
-            media.currentTime = 0;
-            clipFinished = false;
-          }
-        });
-
-        player.addEventListener("seeking", () => {
-          const media = player as any;
-          if (media.currentTime > clipDuration) {
-            media.currentTime = 0;
-          }
-        });
-      }
-    }
-  });
 };
 
-initializePlayers();
+initializeChapterMarkers();
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initializePlayers, {
-    once: true,
-  });
+    document.addEventListener('DOMContentLoaded', initializeChapterMarkers, {
+        once: true,
+    });
 }
+
