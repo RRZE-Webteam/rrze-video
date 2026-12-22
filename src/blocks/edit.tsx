@@ -410,9 +410,6 @@ export default function Edit(props: EditProps): JSX.Element {
             }`}
             ref={containerRef}
           >
-            {isTextInString("Title", attributes.show) && (
-              <DynamicHeading tag={attributes.titletag || "h2"} title={title}/>
-            )}
             {attributes.secureclipid ? (
               <p>
                 {__(
@@ -422,12 +419,7 @@ export default function Edit(props: EditProps): JSX.Element {
               </p>
             ) : (
               <>
-                {(url && isFauVideoUrl(url)) || providerName === "FAU" ? (
-                  <div style={{padding: '2rem', background: '#f0f0f0', textAlign: 'center'}}>
-                    <p>{__("Video-Vorschau wird nach Abschluss der Migration verfügbar sein.", "rrze-video")}</p>
-                    <p><code>{mediaurl}</code></p>
-                  </div>
-                ) : (url && isYouTubeUrl(url)) || providerName === "YouTube" ? (
+                {(url && isYouTubeUrl(url)) || providerName === "YouTube" ? (
                   <div className={"rrze-video youtube-error-513 " + "ar-" + attributes.aspectratio.replace("/", "-") + " " + attributes.textAlign.toLowerCase()}>
                     <p>{__("YouTube Videos cannot be previewed inside the BlockEditor. Use the Site Preview instead to preview the Video instead.", "rrze-video")}</p>
                   </div>
@@ -450,41 +442,6 @@ export default function Edit(props: EditProps): JSX.Element {
                   />
                 )}
               </>
-            )}
-            {isTextInString("link", attributes.show) && (
-              <p className="rrze-video-link">
-                <a href={attributes.url} target="_blank" rel="noreferrer">
-                  {attributes.url}
-                </a>
-              </p>
-            )}
-            {isTextInString("desc", attributes.show) && (
-              <p className="rrze-video-desc">{description}</p>
-            )}
-            {isTextInString("meta", attributes.show) && (
-              <dl className="meta">
-                <dt>{__("Autor", "rrze-video")}</dt>
-                <dd>{author}</dd>
-                <dt>{__("Quelle", "rrze-video")}</dt>
-                <dd>
-                  <a href={providerURL}>
-                    {providerURL?.replace("https://", "")}
-                  </a>
-                </dd>
-                <dt>{__("Audioformat", "rrze-video")}</dt>
-                <dd>
-                  <a href={providerAudioURL}>
-                    {providerAudioURL?.replace("https://", "")}
-                  </a>
-                </dd>
-                <dt>{__("Provider", "rrze-video")}</dt>
-                <dd>
-                  {__(
-                    "Videoportal der FAU (Friedrich-Alexander-Universität Erlangen-Nürnberg)",
-                    "rrze-video"
-                  )}
-                </dd>
-              </dl>
             )}
           </div>
         </>
